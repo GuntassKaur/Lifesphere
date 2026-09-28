@@ -136,8 +136,31 @@ export const useOrbitStore = create<OrbitStore>((set) => ({
           payload: { tab: 'documents' },
         };
 
+      } else if (
+        command.includes('feel') || command.includes('feeling') || command.includes('mood') ||
+        command.includes('stress') || command.includes('happy') || command.includes('sad') ||
+        command.includes('overwhelmed') || command.includes('frustrated') || command.includes('calm') ||
+        command.includes('sentiment') || command.includes('wellbeing') || command.includes('emotion')
+      ) {
+        let detectedTone = 'thoughtful';
+        if (command.includes('happy') || command.includes('great') || command.includes('good') || command.includes('productive')) {
+          detectedTone = 'positive (joy/satisfaction)';
+        } else if (command.includes('stress') || command.includes('overwhelmed') || command.includes('frustrated') || command.includes('bad')) {
+          detectedTone = 'elevated reflection (stress/intensity)';
+        } else {
+          detectedTone = 'balanced (neutral/calm)';
+        }
+
+        orbitText = `I processed the emotional signal in your message (${detectedTone}).\n\nLifeSphere tracks emotional trends across your life entries and memories to help you reflect on your wellbeing over time without clinical assumptions.`;
+        actionCard = {
+          type: 'analytics',
+          title: 'Emotional Wellbeing Dashboard',
+          description: 'View your aggregated mood trends and AI sentiment signals.',
+          payload: { tab: 'analytics' },
+        };
+
       } else {
-        orbitText = `I analyzed your life network. You can ask me:\n• "How much did I spend in Goa?"\n• "When does my passport expire?"\n• "Show my upcoming payments"\n• "Which subscriptions should I review?"\n• "Open memory map"`;
+        orbitText = `I analyzed your life network. You can ask me:\n• "How much did I spend in Goa?"\n• "When does my passport expire?"\n• "Show my upcoming payments"\n• "Which subscriptions should I review?"\n• "How are my recent mood trends?"`;
       }
 
       const orbitMsg: OrbitMessage = {

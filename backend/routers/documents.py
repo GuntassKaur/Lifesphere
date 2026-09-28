@@ -1,4 +1,5 @@
 import uuid
+from typing import List
 from fastapi import APIRouter, Depends, File, UploadFile, HTTPException, Query
 from sqlalchemy.orm import Session
 from utils.database import get_db
@@ -6,6 +7,7 @@ from models.user import User
 from models.document import Document
 from models.enums import DocumentType, ProcessingStatus
 from schemas.document import (
+    DocumentResponse,
     DocumentUploadResponse, 
     DocumentOcrResponse, 
     DocumentAnalysisResponse, 
@@ -22,6 +24,26 @@ router = APIRouter(
     prefix="/documents",
     tags=["Documents"]
 )
+
+@router.get("", response_model=List[DocumentResponse], status_code=200)
+def get_documents(
+    user_id: uuid.UUID = Query(..., description="ID of the user to fetch documents for"),
+    db: Session = Depends(get_db)
+):
+    """
+    Retrieves all active (non-deleted) documents for a specific user, ordered newest first.
+    """
+    try:
+        documents = db.query(Document).filter(
+            Document.user_id == user_id,
+            Document.deleted_at == None
+        ).order_by(Document.upload_date.desc()).all()
+        return documents
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to fetch documents: {str(e)}"
+        )
 
 @router.post("/upload", response_model=DocumentUploadResponse, status_code=201)
 async def upload_document(

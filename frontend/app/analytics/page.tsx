@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import { ArrowRight, TrendingUp, AlertCircle, Calendar, Image as ImageIcon, FileText } from 'lucide-react';
 import Link from 'next/link';
 import AppShell from '@/components/layout/AppShell';
+import EmotionalWellbeingCard from '@/components/dashboard/EmotionalWellbeingCard';
 import { useLifeDataStore } from '@/store/useLifeDataStore';
 
 export default function AnalyticsPage() {
@@ -60,6 +61,9 @@ export default function AnalyticsPage() {
         {/* Narrative insights */}
         <div className="space-y-3">
           <h2 className="text-[11px] font-bold text-[#6B6D73] uppercase tracking-widest">What the numbers mean</h2>
+
+          {/* Emotional Wellbeing & Sentiment Analysis */}
+          <EmotionalWellbeingCard compact={false} />
 
           {/* Travel & Spending */}
           <div className="p-5 rounded-xl bg-white border border-[#E5E3DC] shadow-xs space-y-3">

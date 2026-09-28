@@ -4,6 +4,28 @@ from typing import Optional
 from pydantic import BaseModel
 from decimal import Decimal
 
+class PhotoResponse(BaseModel):
+    id: uuid.UUID
+    user_id: uuid.UUID
+    event_id: Optional[uuid.UUID] = None
+    title: Optional[str] = None
+    file_url: str
+    storage_path: str
+    mime_type: str
+    file_size: int
+    checksum: str
+    latitude: Optional[Decimal] = None
+    longitude: Optional[Decimal] = None
+    location: Optional[str] = None
+    captured_date: Optional[datetime.datetime] = None
+    caption: Optional[str] = None
+    metadata_json: Optional[dict] = None
+    created_at: datetime.datetime
+    updated_at: datetime.datetime
+
+    class Config:
+        from_attributes = True
+
 class PhotoUploadResponse(BaseModel):
     photo_id: uuid.UUID
     file_url: str

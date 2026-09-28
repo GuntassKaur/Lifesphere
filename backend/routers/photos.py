@@ -1,14 +1,36 @@
 import uuid
-from fastapi import APIRouter, Depends, File, UploadFile, HTTPException, status
+from typing import List
+from fastapi import APIRouter, Depends, File, UploadFile, HTTPException, Query, status
 from sqlalchemy.orm import Session
 from utils.database import get_db
-from schemas.photo import PhotoUploadResponse, PhotoAnalysisResponse
+from models.photo import Photo
+from schemas.photo import PhotoResponse, PhotoUploadResponse, PhotoAnalysisResponse
 from services.photo_service import PhotoService
 
 router = APIRouter(
     prefix="/photos",
     tags=["Photos"]
 )
+
+@router.get("", response_model=List[PhotoResponse], status_code=200)
+def get_photos(
+    user_id: uuid.UUID = Query(..., description="ID of the user to fetch photos for"),
+    db: Session = Depends(get_db)
+):
+    """
+    Retrieves all active (non-deleted) photos for a specific user, ordered newest first.
+    """
+    try:
+        photos = db.query(Photo).filter(
+            Photo.user_id == user_id,
+            Photo.deleted_at == None
+        ).order_by(Photo.created_at.desc()).all()
+        return photos
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to fetch photos: {str(e)}"
+        )
 
 @router.post("/upload", response_model=PhotoUploadResponse, status_code=status.HTTP_201_CREATED)
 async def upload_photo(

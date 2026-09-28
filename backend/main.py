@@ -3,15 +3,31 @@ LifeSphere AI — FastAPI entry point
 """
 
 from fastapi import FastAPI, Depends, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 from utils.database import get_db
-from routers import documents, chat, analytics, timeline, reminders, search, photos, dashboard
+from routers import documents, chat, analytics, timeline, reminders, search, photos, dashboard, auth, sentiment
 
 app = FastAPI(
     title="LifeSphere AI",
     description="Personal Knowledge & Intelligence Platform — Backend API",
     version="0.1.0",
+)
+
+# Configure CORS middleware for Next.js development client
+origins = [
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "http://localhost:3001",
+]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["*"],
 )
 
 
@@ -35,6 +51,8 @@ def db_health_check(db: Session = Depends(get_db)):
         )
 
 # Register endpoints routers
+app.include_router(auth.router)
+app.include_router(sentiment.router)
 app.include_router(documents.router)
 app.include_router(chat.router)
 app.include_router(analytics.router)
@@ -43,3 +61,5 @@ app.include_router(reminders.router)
 app.include_router(search.router)
 app.include_router(photos.router)
 app.include_router(dashboard.router)
+
+

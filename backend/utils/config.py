@@ -19,3 +19,9 @@ if not DATABASE_URL:
 
 # Bucket details
 SUPABASE_BUCKET_NAME = "documents"
+
+# JWT Authentication Configuration
+JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "lifesphere_secure_jwt_secret_key_production_2026_v1_8e94a")
+JWT_ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
+ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "43200")) # 30 days default
+

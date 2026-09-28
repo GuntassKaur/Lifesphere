@@ -1,8 +1,31 @@
 import uuid
-from typing import List
+from typing import List, Optional
 from datetime import datetime
 from pydantic import BaseModel
-from models.enums import ProcessingStatus
+from models.enums import DocumentType, ProcessingStatus
+
+class DocumentResponse(BaseModel):
+    id: uuid.UUID
+    user_id: uuid.UUID
+    event_id: Optional[uuid.UUID] = None
+    title: str
+    document_type: DocumentType
+    file_url: str
+    storage_path: str
+    mime_type: str
+    file_size: int
+    checksum: str
+    extracted_text: Optional[str] = None
+    summary: Optional[str] = None
+    metadata_json: Optional[dict] = None
+    processing_status: ProcessingStatus
+    error_message: Optional[str] = None
+    upload_date: datetime
+    created_at: datetime
+    updated_at: datetime
+
+    class Config:
+        from_attributes = True
 
 class DocumentUploadResponse(BaseModel):
     document_id: uuid.UUID

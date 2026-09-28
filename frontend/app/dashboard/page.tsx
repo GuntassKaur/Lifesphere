@@ -9,6 +9,7 @@ import {
   ChevronRight, Compass, Users, Receipt, Shield
 } from 'lucide-react';
 import AppShell from '@/components/layout/AppShell';
+import EmotionalWellbeingCard from '@/components/dashboard/EmotionalWellbeingCard';
 import { useNotificationStore } from '@/store/useNotificationStore';
 import { useLifeDataStore } from '@/store/useLifeDataStore';
 import { useDocumentStore } from '@/store/useDocumentStore';
@@ -315,6 +316,13 @@ export default function DashboardPage() {
             </div>
           </section>
         )}
+
+        <hr style={{ border: 'none', borderTop: '1px solid #E5E3DC' }} />
+
+        {/* ══ EMOTIONAL WELLBEING & MOOD TRENDS ══════════════════ */}
+        <section>
+          <EmotionalWellbeingCard compact={false} />
+        </section>
 
         <hr style={{ border: 'none', borderTop: '1px solid #E5E3DC' }} />
 
