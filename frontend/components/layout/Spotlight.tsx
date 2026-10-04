@@ -36,6 +36,19 @@ export default function Spotlight() {
   useEffect(() => {
     if (isOpen) {
       setTimeout(() => inputRef.current?.focus(), 100);
+      const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+      const prevOverflow = document.body.style.overflow;
+      const prevPadding = document.body.style.paddingRight;
+      
+      document.body.style.overflow = 'hidden';
+      if (scrollbarWidth > 0) {
+        document.body.style.paddingRight = `${scrollbarWidth}px`;
+      }
+      
+      return () => { 
+        document.body.style.overflow = prevOverflow;
+        document.body.style.paddingRight = prevPadding;
+      };
     }
   }, [isOpen]);
 
@@ -49,8 +62,8 @@ export default function Spotlight() {
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-50 bg-[#17181C]/40 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="absolute inset-0" onClick={() => setIsOpen(false)} />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-[#17181C]/40 backdrop-blur-sm pointer-events-auto" onClick={() => setIsOpen(false)} />
 
           <motion.div
             initial={{ opacity: 0, scale: 0.96, y: -10 }}
@@ -99,6 +112,28 @@ export default function Spotlight() {
                   
                   <div className="text-sm leading-relaxed text-[#17181C] p-4 rounded-2xl bg-[#F7F6F2] border border-[#E5E3DC]">
                     {m.text}
+
+                    {/* Sentiment Signal Badge */}
+                    {m.sentimentSignal && (
+                      <div className="mt-2.5 pt-2 border-t border-[#E5E3DC] flex items-center gap-2">
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-[#6B6D73]">Sentiment:</span>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E8E7FF] text-[#5B5CE2]">
+                          {m.sentimentSignal.sentiment} ({(m.sentimentSignal.confidence * 100).toFixed(0)}%)
+                        </span>
+                      </div>
+                    )}
+
+                    {/* Source Citations */}
+                    {m.sources && m.sources.length > 0 && (
+                      <div className="mt-2.5 pt-2 border-t border-[#E5E3DC] space-y-1">
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-[#6B6D73]">Sources:</div>
+                        {m.sources.map((src, idx) => (
+                          <div key={idx} className="text-[11px] text-[#5B5CE2] font-medium flex items-center gap-1">
+                            <span>📄 {src.document_title}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   {m.actionCard && (

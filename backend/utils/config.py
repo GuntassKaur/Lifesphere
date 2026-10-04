@@ -9,6 +9,10 @@ SUPABASE_KEY = os.getenv("SUPABASE_KEY")
 DATABASE_URL = os.getenv("DATABASE_URL")
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 
+# Gemini model — configurable via env. Defaults to gemini-2.5-flash-lite
+# (higher free-tier RPM). Set to gemini-2.5-flash for production usage.
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+
 # Validate critical properties on start
 if not SUPABASE_URL:
     raise ValueError("Missing SUPABASE_URL environment variable.")

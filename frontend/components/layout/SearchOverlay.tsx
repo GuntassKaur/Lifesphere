@@ -26,6 +26,19 @@ export default function SearchOverlay({ onNavigate }: SearchOverlayProps) {
   useEffect(() => {
     if (isOpen) {
       setTimeout(() => inputRef.current?.focus(), 100);
+      const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+      const prevOverflow = document.body.style.overflow;
+      const prevPadding = document.body.style.paddingRight;
+      
+      document.body.style.overflow = 'hidden';
+      if (scrollbarWidth > 0) {
+        document.body.style.paddingRight = `${scrollbarWidth}px`;
+      }
+      
+      return () => { 
+        document.body.style.overflow = prevOverflow;
+        document.body.style.paddingRight = prevPadding;
+      };
     }
   }, [isOpen]);
 

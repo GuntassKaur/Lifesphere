@@ -1,8 +1,10 @@
 import uuid
 from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from utils.database import get_db
+from utils.deps import get_current_user
+from models.user import User
 from schemas.sentiment import (
     SentimentAnalysisRequest,
     SentimentAnalysisResult,
@@ -17,10 +19,13 @@ router = APIRouter(
 
 
 @router.post("/analyze", response_model=SentimentAnalysisResult, status_code=status.HTTP_200_OK)
-def analyze_sentiment(payload: SentimentAnalysisRequest):
+def analyze_sentiment(
+    payload: SentimentAnalysisRequest,
+    current_user: User = Depends(get_current_user)
+):
     """
     Performs non-clinical AI sentiment and emotional tone analysis on provided text.
-    Rejects empty text and enforces input constraints.
+    Requires authentication. Rejects empty text and enforces input constraints.
     """
     cleaned_text = payload.text.strip() if payload.text else ""
 
@@ -47,22 +52,17 @@ def analyze_sentiment(payload: SentimentAnalysisRequest):
 
 @router.get("/trends", response_model=SentimentTrendsResponse, status_code=status.HTTP_200_OK)
 def get_sentiment_trends(
-    user_id: Optional[str] = Query(None, description="Optional User ID to fetch sentiment trends for"),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     """
-    Aggregates recent emotional wellbeing signals, sentiment distribution, and mood trends for a user.
-    Handles optional user_id and database fallback safely.
+    Aggregates recent emotional wellbeing signals and sentiment distribution for the authenticated user.
+    Uses JWT identity strictly to enforce user isolation.
     """
-    parsed_uuid = None
-    if user_id:
-        try:
-            parsed_uuid = uuid.UUID(user_id)
-        except ValueError:
-            pass
-
     try:
-        return SentimentService.get_user_sentiment_trends(user_id=parsed_uuid, db=db)
-    except Exception:
-        # Return fallback trends if DB query is unavailable
-        return SentimentService.get_user_sentiment_trends(user_id=None, db=None)
+        return SentimentService.get_user_sentiment_trends(user_id=current_user.id, db=db)
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Sentiment trends computation failed: {str(e)}"
+        )

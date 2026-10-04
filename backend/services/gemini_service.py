@@ -10,7 +10,7 @@ from google.genai import types
 from sqlalchemy.orm import Session
 from models.document import Document
 from models.enums import DocumentType
-from utils.config import GEMINI_API_KEY
+from utils.config import GEMINI_API_KEY, GEMINI_MODEL
 
 # Set up logging
 logger = logging.getLogger(__name__)
@@ -92,9 +92,9 @@ class GeminiService:
         
         for attempt in range(attempts):
             try:
-                # Using the standard modern gemini-2.5-flash model
+                # Using the configured Gemini model (GEMINI_MODEL in .env)
                 response = client.models.generate_content(
-                    model="gemini-2.5-flash",
+                    model=GEMINI_MODEL,
                     contents=prompt,
                     config=config
                 )

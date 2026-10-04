@@ -5,6 +5,7 @@ import { Search, Bell, Sparkles } from 'lucide-react';
 import { useSearchStore } from '@/store/useSearchStore';
 import { useNotificationStore } from '@/store/useNotificationStore';
 import { useOrbitStore } from '@/store/useOrbitStore';
+import { useAuthStore } from '@/store/useAuthStore';
 import Link from 'next/link';
 
 interface TopBarProps {
@@ -19,12 +20,16 @@ export default function TopBar({ hasSidebar = false }: TopBarProps) {
   return (
     <header className="ls-topbar">
       {/* Mobile Brand (hidden when sidebar is visible on desktop) */}
-      <Link href="/dashboard" style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 8,
-        textDecoration: 'none',
-      }}>
+      <Link
+        href="/dashboard"
+        className={hasSidebar ? "ls-topbar-mobile-brand" : ""}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 8,
+          textDecoration: 'none',
+        }}
+      >
         <div style={{
           width: 28,
           height: 28,
@@ -138,23 +143,60 @@ export default function TopBar({ hasSidebar = false }: TopBarProps) {
           }}>2</span>
         </button>
 
-        {/* User avatar initial */}
-        <div style={{
-          width: 32,
-          height: 32,
-          borderRadius: '50%',
-          background: '#F2F0E9',
-          border: '1px solid #E5E3DC',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          fontSize: 11,
-          fontWeight: 700,
-          color: '#17181C',
-          fontFamily: 'Inter, sans-serif',
-        }}>
-          G
-        </div>
+        {/* User auth avatar / sign in */}
+        {useAuthStore.getState().isAuthenticated ? (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <div style={{
+              width: 32,
+              height: 32,
+              borderRadius: '50%',
+              background: '#5B5CE2',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: 11,
+              fontWeight: 700,
+              color: '#FFFFFF',
+              fontFamily: 'Inter, sans-serif',
+            }}>
+              {(useAuthStore.getState().user?.full_name?.[0] || 'U').toUpperCase()}
+            </div>
+            <button
+              onClick={() => {
+                useAuthStore.getState().logout();
+                window.location.reload();
+              }}
+              style={{
+                fontSize: 10,
+                color: '#6B6D73',
+                background: 'transparent',
+                border: 'none',
+                cursor: 'pointer',
+                fontFamily: 'Inter, sans-serif',
+                textDecoration: 'underline',
+              }}
+              title="Sign Out"
+            >
+              Logout
+            </button>
+          </div>
+        ) : (
+          <Link
+            href="/login"
+            style={{
+              padding: '5px 12px',
+              borderRadius: 999,
+              background: '#17181C',
+              color: '#FFFFFF',
+              fontSize: 11,
+              fontWeight: 600,
+              textDecoration: 'none',
+              fontFamily: 'Inter, sans-serif',
+            }}
+          >
+            Sign In
+          </Link>
+        )}
       </div>
     </header>
   );

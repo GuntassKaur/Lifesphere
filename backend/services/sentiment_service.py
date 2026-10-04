@@ -1,5 +1,6 @@
 import uuid
 import logging
+from datetime import datetime, timezone
 from typing import Dict, Any, List, Optional
 from google import genai
 from google.genai import types
@@ -7,8 +8,7 @@ from sqlalchemy.orm import Session
 from schemas.sentiment import SentimentAnalysisResult, SentimentTrendsResponse, SentimentSignalItem
 from services.gemini_service import get_gemini_client
 from models.memory_event import MemoryEvent
-from models.photo import Photo
-from models.document import Document
+from utils.config import GEMINI_MODEL
 
 logger = logging.getLogger(__name__)
 
@@ -19,6 +19,7 @@ class SentimentService:
         """
         Non-AI heuristic fallback for offline testing or missing Gemini API keys.
         Extracts emotional signals cleanly without throwing runtime exceptions.
+        Clearly marks output as non-AI generated.
         """
         lower = text.lower()
 
@@ -64,7 +65,9 @@ class SentimentService:
             intensity=round(intensity, 2),
             summary=summary,
             wellbeing_signal=wellbeing,
-            keywords=keywords
+            keywords=keywords,
+            is_ai_generated=False,
+            source="heuristic"
         )
 
     @classmethod
@@ -101,12 +104,14 @@ class SentimentService:
             )
 
             response = client.models.generate_content(
-                model="gemini-2.5-flash",
+                model=GEMINI_MODEL,
                 contents=prompt,
                 config=config
             )
 
             parsed = SentimentAnalysisResult.model_validate_json(response.text)
+            parsed.is_ai_generated = True
+            parsed.source = "gemini"
             return parsed
 
         except Exception as e:
@@ -114,91 +119,131 @@ class SentimentService:
             return cls._fallback_heuristic_analysis(text)
 
     @classmethod
-    def get_user_sentiment_trends(cls, user_id: Optional[uuid.UUID] = None, db: Optional[Session] = None) -> SentimentTrendsResponse:
+    def analyze_and_store_memory_event_sentiment(
+        cls,
+        event: MemoryEvent,
+        db: Session,
+        force: bool = False
+    ) -> Optional[SentimentAnalysisResult]:
         """
-        Aggregates recent memory events, photo captions, and document summaries to generate
-        overall emotional wellbeing trends and recent signals for a user.
+        Analyzes a MemoryEvent's title and description, then persists the structured
+        sentiment fields on the database entity. Skips analysis if valid sentiment exists and force is False.
         """
-        memories = []
-        if db is not None and user_id is not None:
-            try:
-                memories = db.query(MemoryEvent).filter(
-                    MemoryEvent.user_id == user_id,
-                    MemoryEvent.deleted_at == None
-                ).order_by(MemoryEvent.created_at.desc()).limit(10).all()
-            except Exception:
-                memories = []
+        if not event:
+            return None
+
+        # Skip if already analyzed unless forced
+        if not force and event.sentiment is not None:
+            return SentimentAnalysisResult(
+                sentiment=event.sentiment,
+                emotion=event.emotion or "calm",
+                confidence=event.confidence or 0.85,
+                intensity=event.intensity or 0.5,
+                summary=event.description or f"Memory event: {event.title}",
+                wellbeing_signal=event.wellbeing_signal or "stable",
+                keywords=[],
+                is_ai_generated=(event.sentiment_source == "gemini"),
+                source=event.sentiment_source or "heuristic"
+            )
+
+        eval_text = f"{event.title}. {event.description or ''}".strip()
+        if not eval_text:
+            return None
+
+        try:
+            result = cls.analyze_text(eval_text)
+
+            event.sentiment = result.sentiment
+            event.emotion = result.emotion
+            event.confidence = result.confidence
+            event.intensity = result.intensity
+            event.wellbeing_signal = result.wellbeing_signal
+            event.sentiment_source = result.source
+            event.sentiment_analyzed_at = datetime.now(timezone.utc)
+            db.commit()
+
+            return result
+        except Exception as e:
+            logger.warning(f"Failed to analyze and store sentiment for event {event.id}: {e}")
+            db.rollback()
+            return None
+
+    @classmethod
+    def get_user_sentiment_trends(
+        cls,
+        user_id: uuid.UUID,
+        db: Session
+    ) -> SentimentTrendsResponse:
+        """
+        Aggregates persisted sentiment fields from user's MemoryEvent records.
+        Backfills un-analyzed records once to persist sentiment, then reads stored data directly.
+        """
+        memories = db.query(MemoryEvent).filter(
+            MemoryEvent.user_id == user_id,
+            MemoryEvent.deleted_at == None
+        ).order_by(MemoryEvent.created_at.desc()).limit(15).all()
 
         signals: List[SentimentSignalItem] = []
         pos_count, neu_count, neg_count = 0, 0, 0
         emotion_counts: Dict[str, int] = {}
 
-        if memories:
-            for mem in memories:
-                eval_text = f"{mem.title}. {mem.description or ''}"
-                analysis = cls.analyze_text(eval_text)
+        if not memories:
+            # Authenticated user has no memories stored in database
+            return SentimentTrendsResponse(
+                overall_sentiment="neutral",
+                primary_emotion="calm",
+                wellbeing_signal="stable",
+                recent_distribution={"positive": 0, "neutral": 0, "negative": 0},
+                emotion_distribution={"calm": 0},
+                trend="stable",
+                recent_insight="No emotional patterns yet. Add a few memories or journal entries to start building your insights.",
+                recent_signals=[]
+            )
 
-                if analysis.sentiment == "positive":
-                    pos_count += 1
-                elif analysis.sentiment == "negative":
-                    neg_count += 1
-                else:
-                    neu_count += 1
+        for mem in memories:
+            # Backfill once if missing persisted sentiment
+            if mem.sentiment is None:
+                cls.analyze_and_store_memory_event_sentiment(mem, db)
 
-                emotion_counts[analysis.emotion] = emotion_counts.get(analysis.emotion, 0) + 1
+            sent = mem.sentiment or "neutral"
+            emot = mem.emotion or "calm"
+            well = mem.wellbeing_signal or "stable"
 
-                date_str = mem.event_date.strftime("%b %d, %Y") if mem.event_date else "Recent"
-                signals.append(SentimentSignalItem(
-                    id=str(mem.id),
-                    date=date_str,
-                    source_title=mem.title,
-                    sentiment=analysis.sentiment,
-                    emotion=analysis.emotion,
-                    wellbeing_signal=analysis.wellbeing_signal,
-                    snippet=analysis.summary
-                ))
-        else:
-            # Provide pre-analyzed fallback signals matching default dataset for UI continuity
-            default_samples = [
-                ("mem-1", "Goa Coastal Journey", "Four days of beaches, coastal road trips, seafood dinners, and sunsets.", "positive", "joy", "stable", "Mar 15, 2026"),
-                ("mem-2", "College Internship Milestone", "Completed 12-week product engineering internship. Delivered 3 major feature releases.", "positive", "joy", "stable", "Aug 14, 2026"),
-                ("mem-3", "Family Birthday Celebration", "Family gathering with 14 photographs captured, cake order, and warm memories.", "positive", "calm", "stable", "Aug 14, 2026"),
-                ("doc-elec", "BSES Yamuna Electricity Bill", "Monthly domestic electricity bill. Due date is tomorrow. Auto-pay not active.", "negative", "stress", "elevated", "Aug 30, 2026"),
-                ("doc-pass", "Indian Passport Expiry Warning", "Official Republic of India passport. Expiry date approaching in 18 days.", "neutral", "calm", "stable", "Sep 1, 2026"),
-            ]
+            if sent == "positive":
+                pos_count += 1
+            elif sent == "negative":
+                neg_count += 1
+            else:
+                neu_count += 1
 
-            for sid, stitle, sdesc, sent, emot, well, sdate in default_samples:
-                if sent == "positive":
-                    pos_count += 1
-                elif sent == "negative":
-                    neg_count += 1
-                else:
-                    neu_count += 1
-                emotion_counts[emot] = emotion_counts.get(emot, 0) + 1
+            emotion_counts[emot] = emotion_counts.get(emot, 0) + 1
 
-                signals.append(SentimentSignalItem(
-                    id=sid,
-                    date=sdate,
-                    source_title=stitle,
-                    sentiment=sent,
-                    emotion=emot,
-                    wellbeing_signal=well,
-                    snippet=sdesc
-                ))
+            date_str = mem.event_date.strftime("%b %d, %Y") if mem.event_date else mem.created_at.strftime("%b %d, %Y")
+            snippet_text = mem.description if mem.description else f"Memory event: {mem.title}"
+
+            signals.append(SentimentSignalItem(
+                id=str(mem.id),
+                date=date_str,
+                source_title=mem.title,
+                sentiment=sent,
+                emotion=emot,
+                wellbeing_signal=well,
+                snippet=snippet_text[:120]
+            ))
 
         total = pos_count + neu_count + neg_count
         if pos_count >= neg_count and pos_count >= neu_count:
             overall = "positive"
             trend = "improving"
-            insight = "Your recent life events show a strong positive emotional pattern, driven by travel milestones and celebrations."
+            insight = "Your recent life entries show an overall positive and uplifting emotional pattern."
         elif neg_count > pos_count and neg_count > neu_count:
             overall = "negative"
             trend = "declining"
-            insight = "Recent entries highlight elevated stress signals related to upcoming bill deadlines and expiries."
+            insight = "Recent entries reflect elevated stress signals and challenging events."
         else:
             overall = "neutral"
             trend = "stable"
-            insight = "Your emotional signals remain stable and balanced across routine personal records and milestones."
+            insight = "Your emotional signals remain stable and balanced across your recent entries."
 
         primary_emotion = max(emotion_counts, key=emotion_counts.get) if emotion_counts else "calm"
 

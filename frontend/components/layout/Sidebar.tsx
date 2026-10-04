@@ -39,12 +39,15 @@ export default function Sidebar() {
       <aside className="ls-sidebar">
         <div style={{ padding: '24px 20px 16px' }}>
           {/* Logo & Brand */}
-          <Link href="/dashboard" style={{ textDecoration: 'none', display: 'block', marginBottom: 24 }}>
-            <div style={{ fontFamily: 'DM Serif Display, serif', fontSize: 19, color: '#17181C', letterSpacing: '-0.01em', lineHeight: 1.1 }}>
-              LifeSphere
-            </div>
-            <div style={{ fontFamily: 'Inter, sans-serif', fontSize: 10, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#9A9C9F', marginTop: 4 }}>
-              Personal Life OS
+          <Link href="/dashboard" style={{ textDecoration: 'none', display: 'block', marginBottom: 20 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div style={{ width: 28, height: 28, borderRadius: 8, background: 'linear-gradient(135deg, #17181C 0%, #2A2B33 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: '0 2px 8px rgba(23,24,28,0.18)' }}>
+                <span style={{ color: '#fff', fontFamily: 'DM Serif Display, serif', fontSize: 15, lineHeight: 1 }}>L</span>
+              </div>
+              <div>
+                <div style={{ fontFamily: 'DM Serif Display, serif', fontSize: 17, color: '#17181C', letterSpacing: '-0.01em', lineHeight: 1.1 }}>LifeSphere</div>
+                <div style={{ fontFamily: 'Inter, sans-serif', fontSize: 9, fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#9A9C9F', marginTop: 2 }}>Personal Life OS</div>
+              </div>
             </div>
           </Link>
 
@@ -92,16 +95,19 @@ export default function Sidebar() {
                   style={{
                     display: 'flex',
                     alignItems: 'center',
-                    gap: 11,
-                    padding: '8px 10px',
+                    gap: 10,
+                    padding: '7px 10px',
                     borderRadius: 8,
-                    background: active ? '#F2F0E9' : 'transparent',
+                    background: active ? 'linear-gradient(90deg, #EEEEFF 0%, #F5F5FF 100%)' : 'transparent',
                     color: active ? '#17181C' : '#5C5E66',
                     fontFamily: 'Inter, sans-serif',
                     fontSize: 13,
-                    fontWeight: active ? 600 : 500,
+                    fontWeight: active ? 600 : 450,
                     textDecoration: 'none',
-                    transition: 'all 0.12s ease',
+                    transition: 'all 0.15s ease',
+                    borderLeft: active ? '2px solid #5B5CE2' : '2px solid transparent',
+                    marginLeft: -2,
+                    paddingLeft: active ? 10 : 10,
                   }}
                   onMouseEnter={e => {
                     if (!active) {
@@ -116,7 +122,7 @@ export default function Sidebar() {
                     }
                   }}
                 >
-                  <Icon size={15} style={{ color: active ? '#5B5CE2' : '#9A9C9F', flexShrink: 0 }} />
+                  <Icon size={14} style={{ color: active ? '#5B5CE2' : '#B0B2B8', flexShrink: 0, transition: 'color 0.15s ease' }} />
                   <span>{item.label}</span>
                 </Link>
               );
@@ -158,22 +164,23 @@ export default function Sidebar() {
               alignItems: 'center',
               gap: 8,
               padding: '8px 10px',
-              background: 'transparent',
-              border: 'none',
+              background: 'linear-gradient(90deg, #EEEEFF 0%, #F0F0FF 100%)',
+              border: '1px solid #D4D4FF',
               borderRadius: 8,
               fontSize: 12,
-              fontWeight: 500,
-              color: '#5C5E66',
+              fontWeight: 600,
+              color: '#5B5CE2',
               cursor: 'pointer',
               width: '100%',
               fontFamily: 'Inter, sans-serif',
               textAlign: 'left',
+              transition: 'all 0.15s ease',
             }}
-            onMouseEnter={e => { e.currentTarget.style.background = '#EEEEFF'; e.currentTarget.style.color = '#5B5CE2'; }}
-            onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#5C5E66'; }}
+            onMouseEnter={e => { e.currentTarget.style.background = '#5B5CE2'; e.currentTarget.style.color = '#FFFFFF'; e.currentTarget.style.borderColor = '#5B5CE2'; e.currentTarget.style.boxShadow = '0 4px 16px rgba(91,92,226,0.28)'; }}
+            onMouseLeave={e => { e.currentTarget.style.background = 'linear-gradient(90deg, #EEEEFF 0%, #F0F0FF 100%)'; e.currentTarget.style.color = '#5B5CE2'; e.currentTarget.style.borderColor = '#D4D4FF'; e.currentTarget.style.boxShadow = 'none'; }}
           >
-            <Sparkles size={14} style={{ color: '#5B5CE2' }} />
-            <span>Ask Orbit</span>
+            <Sparkles size={13} />
+            <span>Ask Orbit AI</span>
           </button>
         </div>
       </aside>

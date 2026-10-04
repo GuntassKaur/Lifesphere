@@ -1,7 +1,7 @@
 import uuid
 from datetime import date, datetime, timezone
-from typing import TYPE_CHECKING
-from sqlalchemy import ForeignKey, String, Numeric, DateTime, Date, Enum
+from typing import Optional, TYPE_CHECKING
+from sqlalchemy import ForeignKey, String, Text, Numeric, DateTime, Date, Enum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from decimal import Decimal
 from utils.database import Base
@@ -26,12 +26,15 @@ class UtilityRecord(Base):
         nullable=False
     )
     
-    # Enum-based classification mapping to DB native enum
-    utility_type: Mapped[UtilityType] = mapped_column(
-        Enum(UtilityType, name="utility_type_enum", inherit_schema=True),
+    # Classification and provider
+    utility_type: Mapped[str] = mapped_column(
+        String(50),
+        default="other",
         index=True,
         nullable=False
     )
+    provider: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     
     # Financial metrics (cost details)
     amount: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)

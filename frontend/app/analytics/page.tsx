@@ -41,19 +41,21 @@ export default function AnalyticsPage() {
         </div>
 
         {/* Stats grid — responsive 2→3→6 */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3 sm:gap-4">
           {stats.map(stat => (
             <div
               key={stat.label}
-              className={`p-4 rounded-xl border flex flex-col gap-1 shadow-xs ${
-                stat.accent ? 'bg-[#E8E7FF] border-[#5B5CE2]/25' : 'bg-white border-[#E5E3DC]'
+              className={`p-4 rounded-xl border flex flex-col justify-between min-h-[96px] min-w-0 shadow-xs transition-shadow ${
+                stat.accent ? 'bg-[#EEEEFF] border-[#5B5CE2]/30' : 'bg-white border-[#E5E3DC]'
               }`}
             >
-              <p className="text-[10px] font-semibold text-[#9A9C9F] uppercase tracking-wider">{stat.label}</p>
-              <p className={`text-2xl font-serif font-bold leading-none ${stat.accent ? 'text-[#5B5CE2]' : 'text-[#17181C]'}`}>
-                {stat.value}
-              </p>
-              <p className="text-[10px] text-[#9A9C9F]">{stat.sub}</p>
+              <div>
+                <p className="text-[10px] font-semibold text-[#9A9C9F] uppercase tracking-wider truncate">{stat.label}</p>
+                <p className={`text-2xl font-serif font-bold leading-tight mt-1 truncate ${stat.accent ? 'text-[#5B5CE2]' : 'text-[#17181C]'}`}>
+                  {stat.value}
+                </p>
+              </div>
+              <p className="text-[11px] text-[#9A9C9F] truncate mt-1">{stat.sub}</p>
             </div>
           ))}
         </div>

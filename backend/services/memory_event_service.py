@@ -176,6 +176,13 @@ class MemoryEventService:
             document.event_id = new_event.id
             db.commit()
             
+            # Analyze and persist initial sentiment signal
+            try:
+                from services.sentiment_service import SentimentService
+                SentimentService.analyze_and_store_memory_event_sentiment(new_event, db)
+            except Exception as e:
+                logger.warning(f"Initial sentiment analysis failed for event {new_event.id}: {e}")
+
             linked_event = new_event
             created_new = True
 

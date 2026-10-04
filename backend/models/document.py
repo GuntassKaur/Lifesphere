@@ -37,19 +37,20 @@ class Document(Base):
     
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     
-    # Enum-based classification mapping to DB native enum
-    document_type: Mapped[DocumentType] = mapped_column(
-        Enum(DocumentType, name="document_type_enum", inherit_schema=True),
+    # Document classification and status
+    document_type: Mapped[str] = mapped_column(
+        String(50),
+        default="other",
         index=True,
         nullable=False
     )
     
     # File storage references
     file_url: Mapped[str] = mapped_column(String(2048), nullable=False)
-    storage_path: Mapped[str] = mapped_column(String(1024), nullable=False)
-    mime_type: Mapped[str] = mapped_column(String(100), nullable=False)
-    file_size: Mapped[int] = mapped_column(nullable=False)
-    checksum: Mapped[str] = mapped_column(String(64), nullable=False) # SHA-256 (64 characters hex representation)
+    storage_path: Mapped[Optional[str]] = mapped_column(String(1024), nullable=True)
+    mime_type: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    file_size: Mapped[Optional[int]] = mapped_column(nullable=True)
+    checksum: Mapped[Optional[str]] = mapped_column(String(64), nullable=True) # SHA-256 (64 characters hex representation)
     
     # Processing pipeline outputs
     extracted_text: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
@@ -57,9 +58,9 @@ class Document(Base):
     metadata_json: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
     
     # Processing states
-    processing_status: Mapped[ProcessingStatus] = mapped_column(
-        Enum(ProcessingStatus, name="processing_status_enum", inherit_schema=True),
-        default=ProcessingStatus.PENDING,
+    processing_status: Mapped[str] = mapped_column(
+        String(50),
+        default="completed",
         index=True,
         nullable=False
     )

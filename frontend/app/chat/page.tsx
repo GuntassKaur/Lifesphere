@@ -110,6 +110,28 @@ export default function OrbitPage() {
                         : 'bg-white border border-[#E5E3DC] text-[#17181C] rounded-tl-sm shadow-xs'
                     }`}>
                       {m.text}
+
+                      {/* Sentiment Signal Badge */}
+                      {m.sentimentSignal && (
+                        <div className="mt-2.5 pt-2 border-t border-[#E5E3DC]/60 flex items-center gap-2">
+                          <span className="text-[10px] font-semibold uppercase tracking-wider text-[#6B6D73]">Sentiment Signal:</span>
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E8E7FF] text-[#5B5CE2]">
+                            {m.sentimentSignal.sentiment} ({(m.sentimentSignal.confidence * 100).toFixed(0)}%)
+                          </span>
+                        </div>
+                      )}
+
+                      {/* Source Citations */}
+                      {m.sources && m.sources.length > 0 && (
+                        <div className="mt-2.5 pt-2 border-t border-[#E5E3DC]/60 space-y-1">
+                          <div className="text-[10px] font-bold uppercase tracking-wider text-[#6B6D73]">Grounded Sources:</div>
+                          {m.sources.map((src, idx) => (
+                            <div key={idx} className="text-[11px] text-[#5B5CE2] font-medium flex items-center gap-1">
+                              <span>📄 {src.document_title}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
 
                     {/* Action card */}

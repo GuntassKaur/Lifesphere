@@ -15,12 +15,20 @@ app = FastAPI(
     version="0.1.0",
 )
 
-# Configure CORS middleware for Next.js development client
+import os
+
+frontend_url = os.getenv("FRONTEND_URL")
+
 origins = [
     "http://localhost:3000",
     "http://127.0.0.1:3000",
     "http://localhost:3001",
 ]
+
+if frontend_url:
+    clean_url = frontend_url.rstrip("/")
+    if clean_url not in origins:
+        origins.append(clean_url)
 
 app.add_middleware(
     CORSMiddleware,

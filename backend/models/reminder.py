@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timezone
 from typing import Optional, TYPE_CHECKING
-from sqlalchemy import ForeignKey, String, DateTime, Enum
+from sqlalchemy import ForeignKey, String, Text, DateTime, Enum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from utils.database import Base
 from models.enums import ReminderType, ReminderStatus
@@ -35,9 +35,10 @@ class Reminder(Base):
     
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     
-    # Enum-based classification mapping to DB native enum
-    reminder_type: Mapped[ReminderType] = mapped_column(
-        Enum(ReminderType, name="reminder_type_enum", inherit_schema=True),
+    # Classification and description
+    reminder_type: Mapped[str] = mapped_column(
+        String(50),
+        default="custom",
         index=True,
         nullable=False
     )
@@ -49,13 +50,16 @@ class Reminder(Base):
         nullable=False
     )
     
-    # Enum-based tracking state mapping to DB native enum
-    status: Mapped[ReminderStatus] = mapped_column(
-        Enum(ReminderStatus, name="reminder_status_enum", inherit_schema=True),
-        default=ReminderStatus.PENDING,
+    # Tracking state
+    status: Mapped[str] = mapped_column(
+        String(20),
+        default="pending",
         index=True,
         nullable=False
     )
+    
+    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

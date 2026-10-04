@@ -20,6 +20,24 @@ export default function DocumentViewer() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [openedDoc, setOpenedDoc]);
 
+  useEffect(() => {
+    if (openedDoc) {
+      const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+      const prevOverflow = document.body.style.overflow;
+      const prevPadding = document.body.style.paddingRight;
+      
+      document.body.style.overflow = 'hidden';
+      if (scrollbarWidth > 0) {
+        document.body.style.paddingRight = `${scrollbarWidth}px`;
+      }
+      
+      return () => { 
+        document.body.style.overflow = prevOverflow;
+        document.body.style.paddingRight = prevPadding;
+      };
+    }
+  }, [openedDoc]);
+
   const handleQueryInOrbit = (title: string) => {
     setOrbitOpen(true);
     sendMessage(`Analyze document metadata for: ${title}`, () => {});

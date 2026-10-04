@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timezone
 from typing import List, Optional, TYPE_CHECKING
-from sqlalchemy import ForeignKey, String, Text, DateTime, Numeric
+from sqlalchemy import ForeignKey, String, Text, DateTime, Numeric, Float
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from utils.database import Base
 from decimal import Decimal
@@ -43,6 +43,18 @@ class MemoryEvent(Base):
     # Geolocation support (for map view timeline visualization)
     latitude: Mapped[Optional[Decimal]] = mapped_column(Numeric(9, 6), nullable=True)
     longitude: Mapped[Optional[Decimal]] = mapped_column(Numeric(9, 6), nullable=True)
+    
+    # Sentiment analysis fields (Phase 3 Persistence)
+    sentiment: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    emotion: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    confidence: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    intensity: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    wellbeing_signal: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    sentiment_analyzed_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True
+    )
+    sentiment_source: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
     
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

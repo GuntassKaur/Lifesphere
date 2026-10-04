@@ -64,19 +64,50 @@ export default function DashboardPage() {
         style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 36, fontFamily: 'Inter, sans-serif' }}
       >
 
-        {/* ══ 1. GREETING & CONTEXT HEADER ════════════════════════ */}
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11, color: '#9A9C9F', fontFamily: 'JetBrains Mono, monospace', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>
+        {/* ══ 1. COCKPIT HERO ═══════════════════════════════════ */}
+        <div
+          style={{
+            position: 'relative',
+            background: 'linear-gradient(135deg, #FFFFFF 0%, #F5F4FF 50%, #F8F7F4 100%)',
+            border: '1px solid #E5E3DC',
+            borderRadius: 18,
+            padding: 'clamp(20px, 3vw, 32px)',
+            overflow: 'hidden',
+          }}
+        >
+          {/* Ambient radial glow */}
+          <div style={{ position: 'absolute', top: -80, right: -80, width: 280, height: 280, background: 'radial-gradient(circle, rgba(91,92,226,0.08) 0%, transparent 70%)', pointerEvents: 'none' }} />
+          <div style={{ position: 'absolute', bottom: -40, left: 60, width: 160, height: 160, background: 'radial-gradient(circle, rgba(46,139,114,0.06) 0%, transparent 70%)', pointerEvents: 'none' }} />
+
+          {/* Date + Location eyebrow */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 10, color: '#9A9C9F', fontFamily: 'JetBrains Mono, monospace', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 10 }}>
             <span>{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</span>
-            <span>·</span>
+            <span style={{ width: 3, height: 3, borderRadius: '50%', background: '#D5D3CC', display: 'inline-block' }} />
             <span>Delhi, India</span>
           </div>
-          <h1 style={{ fontFamily: 'DM Serif Display, serif', fontSize: 'clamp(2rem, 4vw, 2.75rem)', color: '#17181C', lineHeight: 1.1, letterSpacing: '-0.02em', marginBottom: 8 }}>
+
+          {/* Greeting headline */}
+          <h1 style={{ fontFamily: 'DM Serif Display, serif', fontSize: 'clamp(2rem, 4vw, 2.8rem)', color: '#17181C', lineHeight: 1.08, letterSpacing: '-0.025em', marginBottom: 10 }}>
             {greeting}, Guntass.
           </h1>
-          <p style={{ fontSize: 14, color: '#5C5E66', lineHeight: 1.6, maxWidth: 540 }}>
-            Here&apos;s what matters in your life right now. Your urgent items are clear, and your latest chapter is organized.
+          <p style={{ fontSize: 13, color: '#6B6D73', lineHeight: 1.65, maxWidth: 480, marginBottom: 20 }}>
+            Here&apos;s what matters in your life right now.
           </p>
+
+          {/* Life-stats cockpit pills */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            {[
+              { label: 'Memories', value: memories.length, color: '#5B5CE2', bg: '#EEEEFF' },
+              { label: 'Documents', value: documents.length, color: '#2E8B72', bg: '#E3F4EF' },
+              { label: 'Upcoming', value: upcoming.length, color: '#D4922A', bg: '#FDF3E3' },
+              { label: 'Critical', value: attentionItems.length, color: '#E8808F', bg: '#FCEEF0' },
+            ].map(stat => (
+              <div key={stat.label} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '5px 12px', borderRadius: 999, background: stat.bg, border: `1px solid ${stat.color}25` }}>
+                <span style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 12, fontWeight: 700, color: stat.color }}>{stat.value}</span>
+                <span style={{ fontSize: 11, fontWeight: 500, color: stat.color, opacity: 0.85 }}>{stat.label}</span>
+              </div>
+            ))}
+          </div>
         </div>
 
         <hr style={{ border: 'none', borderTop: '1px solid #E5E3DC' }} />

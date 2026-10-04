@@ -7,6 +7,8 @@ import QueryProvider from "@/providers/QueryProvider";
 import CustomCursor from "@/components/common/CustomCursor";
 import AnimatedBackground from "@/components/background/AnimatedBackground";
 
+import AuthProvider from "@/providers/AuthProvider";
+
 const inter = Inter({
   variable: "--font-inter-var",
   subsets: ["latin"],
@@ -34,14 +36,16 @@ export default function RootLayout({
         <QueryProvider>
           <ThemeProvider>
             <MotionProvider>
-              {/* Premium warm ambient background */}
-              <AnimatedBackground />
-              <CustomCursor />
-              
-              {/* Main content slot */}
-              <div className="relative z-10 min-h-screen flex flex-col">
-                {children}
-              </div>
+              <AuthProvider>
+                {/* Premium warm ambient background */}
+                <AnimatedBackground />
+                <CustomCursor />
+                
+                {/* Main content slot */}
+                <div className="relative z-10 min-h-screen flex flex-col">
+                  {children}
+                </div>
+              </AuthProvider>
             </MotionProvider>
           </ThemeProvider>
         </QueryProvider>

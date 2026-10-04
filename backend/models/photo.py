@@ -34,11 +34,11 @@ class Photo(Base):
     
     # File storage references
     file_url: Mapped[str] = mapped_column(String(2048), nullable=False)
-    storage_path: Mapped[str] = mapped_column(String(1024), nullable=False)
+    storage_path: Mapped[Optional[str]] = mapped_column(String(1024), nullable=True)
     thumbnail_url: Mapped[Optional[str]] = mapped_column(String(2048), nullable=True)
-    mime_type: Mapped[str] = mapped_column(String(100), nullable=False)
-    file_size: Mapped[int] = mapped_column(nullable=False)
-    checksum: Mapped[str] = mapped_column(String(64), nullable=False) # SHA-256
+    mime_type: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    file_size: Mapped[Optional[int]] = mapped_column(nullable=True)
+    checksum: Mapped[Optional[str]] = mapped_column(String(64), nullable=True) # SHA-256
     
     # Metadata
     captured_date: Mapped[Optional[datetime]] = mapped_column(

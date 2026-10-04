@@ -44,9 +44,19 @@ export default function LSModal({
   // Body scroll lock
   useEffect(() => {
     if (isOpen) {
-      const prev = document.body.style.overflow;
+      const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+      const prevOverflow = document.body.style.overflow;
+      const prevPadding = document.body.style.paddingRight;
+      
       document.body.style.overflow = 'hidden';
-      return () => { document.body.style.overflow = prev; };
+      if (scrollbarWidth > 0) {
+        document.body.style.paddingRight = `${scrollbarWidth}px`;
+      }
+      
+      return () => { 
+        document.body.style.overflow = prevOverflow;
+        document.body.style.paddingRight = prevPadding;
+      };
     }
   }, [isOpen]);
 

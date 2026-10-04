@@ -37,8 +37,20 @@ export function useTimelineQuery(fallbackData: MemoryCapsuleData[], userId?: str
   });
 }
 
+export interface SentimentSignalItemData {
+  id: string;
+  date: string;
+  source_title: string;
+  sentiment: string;
+  emotion: string;
+  wellbeing_signal: string;
+  snippet: string;
+}
+
 export interface SentimentTrendsData {
   overall_sentiment: string;
+  primary_emotion: string;
+  wellbeing_signal: string;
   recent_distribution: {
     positive: number;
     neutral: number;
@@ -47,37 +59,14 @@ export interface SentimentTrendsData {
   emotion_distribution: Record<string, number>;
   trend: string;
   recent_insight: string;
-  wellbeing_signal: string;
-  recent_signals?: Array<{
-    date: string;
-    text: string;
-    sentiment: string;
-    emotion: string;
-    confidence: number;
-    intensity: number;
-  }>;
+  recent_signals?: SentimentSignalItemData[];
 }
 
-export const FALLBACK_SENTIMENT_TRENDS: SentimentTrendsData = {
-  overall_sentiment: 'positive',
-  recent_distribution: { positive: 5, neutral: 3, negative: 1 },
-  emotion_distribution: { joy: 4, calm: 3, stress: 1, mixed: 1 },
-  trend: 'improving',
-  recent_insight: 'Your recent life entries show a more positive emotional pattern compared with earlier entries. Joy and calm are your most frequent signals.',
-  wellbeing_signal: 'stable',
-  recent_signals: [
-    { date: '2026-09-26', text: 'Goa beach sunset was calm and refreshing.', sentiment: 'positive', emotion: 'calm', confidence: 0.92, intensity: 0.8 },
-    { date: '2026-09-24', text: 'Completed final year project demo setup successfully.', sentiment: 'positive', emotion: 'joy', confidence: 0.95, intensity: 0.9 },
-    { date: '2026-09-20', text: 'Heavy workload and multiple upcoming deadlines today.', sentiment: 'negative', emotion: 'stress', confidence: 0.88, intensity: 0.7 },
-  ]
-};
-
-export function useSentimentTrendsQuery(userId?: string) {
+export function useSentimentTrendsQuery() {
   return useQuery<SentimentTrendsData>({
-    queryKey: ['sentiment-trends', userId],
-    queryFn: () => apiService.fetchSentimentTrends(userId),
-    initialData: FALLBACK_SENTIMENT_TRENDS,
-    staleTime: 1000 * 60 * 5,
+    queryKey: ['sentiment-trends'],
+    queryFn: () => apiService.fetchSentimentTrends(),
+    staleTime: 1000 * 60 * 2,
     retry: 1,
   });
 }

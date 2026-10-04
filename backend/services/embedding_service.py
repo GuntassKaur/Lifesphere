@@ -127,7 +127,7 @@ class EmbeddingService:
             try:
                 # Generate embeddings in batch
                 response = client.models.embed_content(
-                    model="text-embedding-004",
+                    model="gemini-embedding-001",
                     contents=texts,
                     config=config
                 )
