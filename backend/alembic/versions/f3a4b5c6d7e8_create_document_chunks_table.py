@@ -27,11 +27,6 @@ def upgrade() -> None:
         sa.Column('document_id', sa.Uuid(), nullable=False),
         sa.Column('chunk_index', sa.Integer(), nullable=False),
         sa.Column('content', sa.Text(), nullable=False),
-        sa.Column(
-            'embedding',
-            sa.Text(),  # stored as text, cast to vector in queries
-            nullable=True
-        ),
         sa.Column('created_at', sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
         sa.ForeignKeyConstraint(['document_id'], ['documents.id'], ondelete='CASCADE'),
         sa.PrimaryKeyConstraint('id')
@@ -40,9 +35,9 @@ def upgrade() -> None:
     op.create_index('ix_document_chunks_document_id', 'document_chunks', ['document_id'])
     op.create_index('ix_document_chunks_id', 'document_chunks', ['id'])
 
-    # Add the actual vector column via raw SQL (SQLAlchemy doesn't natively support pgvector DDL)
-    op.execute("ALTER TABLE document_chunks ADD COLUMN IF NOT EXISTS embedding_vec vector(768)")
-    op.execute("CREATE INDEX IF NOT EXISTS idx_document_chunks_embedding ON document_chunks USING ivfflat (embedding_vec vector_cosine_ops) WITH (lists = 100)")
+    # Add the 384-dim pgvector column matching DocumentChunk.embedding (Vector(384)) and EmbeddingService (384)
+    op.execute("ALTER TABLE document_chunks ADD COLUMN IF NOT EXISTS embedding vector(384) NOT NULL")
+    op.execute("CREATE INDEX IF NOT EXISTS idx_document_chunks_embedding ON document_chunks USING ivfflat (embedding vector_cosine_ops) WITH (lists = 100)")
 
 
 def downgrade() -> None:

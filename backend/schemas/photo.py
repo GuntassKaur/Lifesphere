@@ -10,10 +10,10 @@ class PhotoResponse(BaseModel):
     event_id: Optional[uuid.UUID] = None
     title: Optional[str] = None
     file_url: str
-    storage_path: str
-    mime_type: str
-    file_size: int
-    checksum: str
+    storage_path: Optional[str] = None
+    mime_type: Optional[str] = None
+    file_size: Optional[int] = None
+    checksum: Optional[str] = None
     latitude: Optional[Decimal] = None
     longitude: Optional[Decimal] = None
     location: Optional[str] = None
@@ -21,7 +21,7 @@ class PhotoResponse(BaseModel):
     caption: Optional[str] = None
     metadata_json: Optional[dict] = None
     created_at: datetime.datetime
-    updated_at: datetime.datetime
+    updated_at: Optional[datetime.datetime] = None
 
     class Config:
         from_attributes = True

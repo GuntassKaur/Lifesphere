@@ -3,7 +3,7 @@ import time
 import uuid
 import json
 import logging
-from typing import Tuple, Dict, Any, Optional
+from typing import Tuple, Dict, Any, Optional, List
 from pydantic import BaseModel, Field
 from google import genai
 from google.genai import types
@@ -14,6 +14,10 @@ from utils.config import GEMINI_API_KEY, GEMINI_MODEL
 
 # Set up logging
 logger = logging.getLogger(__name__)
+
+class CustomPropertyItem(BaseModel):
+    key: str = Field(..., description="Attribute name")
+    value: str = Field(..., description="Attribute value")
 
 # Pydantic schemas for Gemini Structured Output
 class GeminiMetadataSchema(BaseModel):
@@ -30,9 +34,9 @@ class GeminiMetadataSchema(BaseModel):
     phone: Optional[str] = Field(None, description="Contact phone number(s)")
     email: Optional[str] = Field(None, description="Contact email address(es)")
     website: Optional[str] = Field(None, description="Merchant or vendor website url")
-    custom_properties: Optional[Dict[str, str]] = Field(
-        None, 
-        description="Any custom, specific parameters of interest not captured by standard fields"
+    custom_properties: Optional[List[CustomPropertyItem]] = Field(
+        None,
+        description="Any custom key-value attributes not captured by standard fields"
     )
 
 class GeminiAnalysisResponse(BaseModel):
@@ -116,7 +120,12 @@ class GeminiService:
         )
 
     @classmethod
-    def analyze_document(cls, document_id: uuid.UUID, db: Session) -> Tuple[str, str, Dict[str, Any], float]:
+    def analyze_document(
+        cls,
+        document_id: uuid.UUID,
+        db: Session,
+        user_id: Optional[uuid.UUID] = None
+    ) -> Tuple[str, str, Dict[str, Any], float]:
         """
         Retrieves OCR text from PostgreSQL, calls Gemini for structured analysis, 
         saves results, and updates document metadata.
@@ -134,6 +143,8 @@ class GeminiService:
 
         if not document:
             raise ValueError(f"Document with ID {document_id} not found.")
+        if user_id is not None and document.user_id != user_id:
+            raise PermissionError("Not authorized to analyze this document.")
 
         if not document.extracted_text:
             raise ValueError(
@@ -176,5 +187,20 @@ class GeminiService:
         document.metadata_json = metadata_dict
         
         db.commit()
+
+        # 5. Auto-generate reminders from extracted warranty/invoice dates
+        try:
+            from services.reminder_service import ReminderService
+            ReminderService.auto_generate_document_reminders(document, db)
+        except Exception as rem_err:
+            logger.warning(f"Auto-reminder generation skipped for document {document_id}: {rem_err}")
+
+        # 6. Auto-ingest utility_bill documents into UtilityRecord (validated & deduplicated)
+        if mapped_category == DocumentType.UTILITY_BILL:
+            try:
+                from services.lifegrid_twin_service import LifeGridTwinService
+                LifeGridTwinService.ingest_utility_bill_from_document(document, metadata_dict, db)
+            except Exception as util_err:
+                logger.warning(f"Auto-utility ingestion skipped for document {document_id}: {util_err}")
 
         return analysis.category, analysis.summary, metadata_dict, processing_time

@@ -7,12 +7,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 from utils.database import get_db
-from routers import documents, chat, analytics, timeline, reminders, search, photos, dashboard, auth, sentiment
+from routers import documents, chat, analytics, timeline, reminders, search, photos, dashboard, auth, sentiment, lifegrid, graph, subscriptions, circles, journal
 
 app = FastAPI(
-    title="LifeSphere AI",
-    description="Personal Knowledge & Intelligence Platform — Backend API",
-    version="0.1.0",
+    title="LifeSphere — Intelligent Living & Household Management Platform",
+    description="Unified Personal Intelligence + GRIDMIND (Energy Intelligence) + Safe-to-Save (Financial Intelligence) + Space Intelligence, connected by the Adaptive Household Twin",
+    version="2.0.0",
 )
 
 import os
@@ -69,5 +69,10 @@ app.include_router(reminders.router)
 app.include_router(search.router)
 app.include_router(photos.router)
 app.include_router(dashboard.router)
+app.include_router(lifegrid.router)
+app.include_router(graph.router)
+app.include_router(subscriptions.router)
+app.include_router(circles.router)
+app.include_router(journal.router)
 
 

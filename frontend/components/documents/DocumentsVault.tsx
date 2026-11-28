@@ -1,168 +1,625 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, Shield, Receipt, Sparkles, Check, Bell, X, FileText } from 'lucide-react';
-import { useLifeDataStore } from '@/store/useLifeDataStore';
-import { useDocumentStore } from '@/store/useDocumentStore';
+import { Search, Shield, Receipt, Sparkles, Bell, X, FileText, Cpu, Upload, Trash2, Loader2 } from 'lucide-react';
+import { apiService } from '@/services/apiService';
+import { useDocumentStore, DocumentData, SmartCollectionType } from '@/store/useDocumentStore';
 import { useNotificationStore } from '@/store/useNotificationStore';
-
-const S = {
-  label: { fontSize: 9, fontWeight: 700 as const, letterSpacing: '0.12em', textTransform: 'uppercase' as const, fontFamily: 'Inter, sans-serif' },
-};
+import { useRouter } from 'next/navigation';
+import DocumentViewer from '@/components/documents/DocumentViewer';
+import OrbitalLibrary3D from '@/components/orbital/OrbitalLibrary3D';
+import { useOrbitStore } from '@/store/useOrbitStore';
 
 const CATEGORIES = [
   { id: 'all', label: 'All Artifacts' },
   { id: 'government', label: 'Government & ID' },
-  { id: 'financial', label: 'Financial & Invoices' },
+  { id: 'financial', label: 'Financial & Utility Bills' },
   { id: 'travel', label: 'Travel Vouchers' },
-  { id: 'warranty', label: 'Warranties' },
+  { id: 'warranty', label: 'Appliance Warranties' },
   { id: 'medical', label: 'Medical Records' },
 ];
 
-const CAT_COLORS: Record<string, { color: string; bg: string }> = {
-  government: { color: '#D4922A', bg: '#FDF3E3' },
-  financial: { color: '#E8808F', bg: '#FCEEF0' },
-  travel: { color: '#5B5CE2', bg: '#EEEEFF' },
-  warranty: { color: '#2E8B72', bg: '#E3F4EF' },
-  medical: { color: '#9B9DA4', bg: '#F8F7F4' },
+const CAT_COLORS: Record<string, { color: string; bg: string; border: string }> = {
+  government: {
+    color: '#9A6324',
+    bg: 'rgba(154, 99, 36, 0.12)',
+    border: 'rgba(154, 99, 36, 0.34)',
+  },
+  financial: {
+    color: '#2F5D46',
+    bg: 'rgba(47, 93, 70, 0.12)',
+    border: 'rgba(47, 93, 70, 0.34)',
+  },
+  travel: {
+    color: '#6E4E2E',
+    bg: 'rgba(110, 78, 46, 0.12)',
+    border: 'rgba(110, 78, 46, 0.34)',
+  },
+  warranty: {
+    color: '#9C7A47',
+    bg: 'rgba(196, 160, 104, 0.18)',
+    border: 'rgba(156, 122, 71, 0.42)',
+  },
+  medical: {
+    color: '#963B2D',
+    bg: 'rgba(150, 59, 45, 0.12)',
+    border: 'rgba(150, 59, 45, 0.34)',
+  },
 };
 
+interface MappedDocument extends DocumentData {
+  processingStatus?: string;
+  fileUrl?: string;
+  rawType?: string;
+}
+
+function mapDocCategory(docType?: string): SmartCollectionType {
+  const t = (docType || '').toLowerCase();
+  if (t === 'warranty') return 'warranty';
+  if (t === 'invoice' || t === 'receipt' || t === 'utility_bill') return 'financial';
+  if (t === 'travel') return 'travel';
+  if (t === 'medical') return 'medical';
+  return 'government';
+}
+
+function mapBackendDoc(d: any): MappedDocument {
+  const meta = d.metadata_json || {};
+  const amountVal = meta.total_amount ?? meta.amount;
+  const currency = meta.currency || 'INR';
+  const formattedAmount =
+    amountVal !== undefined && amountVal !== null
+      ? `${currency === 'INR' ? '₹' : `${currency} `}${Number(amountVal).toLocaleString()}`
+      : undefined;
+  const isPdf = (d.mime_type || '').includes('pdf') || (d.title || '').toLowerCase().endsWith('.pdf');
+  return {
+    id: d.id,
+    title: d.title || 'Untitled Document',
+    fileType: isPdf ? 'pdf' : 'image',
+    category: mapDocCategory(d.document_type),
+    rawType: d.document_type,
+    date: d.upload_date ? new Date(d.upload_date).toLocaleDateString() : 'Recent',
+    summary: d.summary || 'Pending AI summary — click to inspect OCR or run analysis.',
+    ocrText: d.extracted_text || '',
+    amount: formattedAmount,
+    vendor: meta.vendor || undefined,
+    expiryDate: meta.expiry_date || undefined,
+    documentNo: meta.invoice_number || meta.bill_number || undefined,
+    extractedMetadata: {
+      vendor: meta.vendor,
+      amount: formattedAmount,
+      expiryDate: meta.expiry_date,
+      documentNo: meta.invoice_number || meta.bill_number,
+    },
+    tags: [d.document_type || 'document', d.processing_status || 'pending'].filter(Boolean),
+    processingStatus: d.processing_status || 'pending',
+    fileUrl: d.file_url,
+  };
+}
+
 export default function DocumentsVault() {
-  const { documents, addUpcomingItem } = useLifeDataStore();
+  const router = useRouter();
   const { setOpenedDoc, setSelectedDoc } = useDocumentStore();
   const { addNotification } = useNotificationStore();
+  const { setIsOpen: setOrbitOpen, sendMessage } = useOrbitStore();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const [documents, setDocuments] = useState<MappedDocument[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [uploadStage, setUploadStage] = useState<string | null>(null);
   const [activeCollection, setActiveCollection] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
 
-  const filtered = documents.filter(doc => {
+  const loadDocuments = useCallback(async () => {
+    setLoading(true);
+    setErrorMsg(null);
+    try {
+      const rows = await apiService.fetchDocuments();
+      const mapped = Array.isArray(rows) ? rows.map(mapBackendDoc) : [];
+      setDocuments(mapped);
+      if (typeof window !== 'undefined') {
+        const hl = new URLSearchParams(window.location.search).get('highlight');
+        if (hl) {
+          const target = mapped.find((d) => d.id === hl);
+          if (target) setOpenedDoc(target as any);
+        }
+      }
+    } catch {
+      setErrorMsg('Unable to load documents from the vault. Please ensure you are signed in.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadDocuments();
+    const onUpdate = () => loadDocuments();
+    window.addEventListener('lifesphere:data-updated', onUpdate);
+    return () => window.removeEventListener('lifesphere:data-updated', onUpdate);
+  }, [loadDocuments]);
+
+  const handleFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    try {
+      setUploadStage('Uploading to Private Vault…');
+      const uploaded = await apiService.uploadDocument(file);
+      const docId = uploaded.document_id;
+
+      setUploadStage('Extracting OCR text…');
+      await apiService.processDocument(docId);
+
+      setUploadStage('Analyzing with Gemini…');
+      await apiService.analyzeDocument(docId);
+
+      setUploadStage('Indexing vector embeddings…');
+      await apiService.embedDocument(docId);
+
+      await loadDocuments();
+      addNotification({
+        type: 'success',
+        title: 'Document Processed',
+        message: `"${file.name}" uploaded, OCR-extracted, analyzed, and indexed for Orbit RAG.`,
+        duration: 4500,
+      });
+    } catch (err: any) {
+      addNotification({
+        type: 'warning',
+        title: 'Document Pipeline Error',
+        message: err?.message || 'Failed to upload or process document.',
+        duration: 4500,
+      });
+    } finally {
+      setUploadStage(null);
+    }
+  };
+
+  const handleDelete = async (id: string, title: string) => {
+    try {
+      await apiService.deleteDocument(id);
+      setDocuments((prev) => prev.filter((d) => d.id !== id));
+      addNotification({
+        type: 'success',
+        title: 'Document Deleted',
+        message: `"${title}" removed from vault.`,
+        duration: 3000,
+      });
+    } catch {
+      addNotification({
+        type: 'warning',
+        title: 'Delete Failed',
+        message: `Could not delete "${title}".`,
+        duration: 3500,
+      });
+    }
+  };
+
+  const filtered = documents.filter((doc) => {
     const matchCat = activeCollection === 'all' || doc.category === activeCollection;
     const matchSearch = searchQuery
       ? doc.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        doc.ocrText?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        doc.tags?.some((t: string) => t.toLowerCase().includes(searchQuery.toLowerCase()))
+      doc.ocrText?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      doc.summary?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      doc.tags?.some((t: string) => t.toLowerCase().includes(searchQuery.toLowerCase()))
       : true;
     return matchCat && matchSearch;
   });
 
-  const passportDoc = documents.find(d => d.id === 'doc-passport');
-  const elecDoc = documents.find(d => d.id === 'doc-electricity');
+  const passportDoc = documents.find(
+    (d) => d.category === 'government' || d.title.toLowerCase().includes('passport')
+  );
+  const elecDoc = documents.find(
+    (d) => d.category === 'financial' || d.rawType === 'utility_bill'
+  );
 
-  const handleReminder = (doc: any) => {
-    addUpcomingItem({
-      groupKey: 'SCHEDULED', groupLabel: doc.expiryDate || 'Upcoming',
-      title: `${doc.title} deadline`, category: doc.category === 'financial' ? 'Bills' : 'Documents',
-      amount: doc.amount, description: `Scheduled action for ${doc.title}.`,
-      actionLabel: 'Handle record', dotColor: '#5B5CE2',
-      dueDate: doc.expiryDate || 'Next week', urgency: 'info', relatedEntityId: doc.id,
-    });
-    addNotification({ type: 'success', title: 'Reminder Set', message: `Alert scheduled for "${doc.title}".`, duration: 3500 });
+  const handleReminder = async (doc: MappedDocument) => {
+    try {
+      const dueIso = doc.expiryDate
+        ? new Date(doc.expiryDate).toISOString()
+        : new Date(Date.now() + 7 * 86400000).toISOString();
+      await apiService.createReminder({
+        title: `${doc.title} deadline`,
+        reminder_type: doc.category === 'warranty' ? 'warranty_expiration' : doc.category === 'financial' ? 'bill_due' : 'document_renewal',
+        due_date: dueIso,
+        status: 'pending',
+        document_id: doc.id,
+      });
+      addNotification({
+        type: 'success',
+        title: 'Reminder Saved',
+        message: `Alert scheduled in PostgreSQL for "${doc.title}".`,
+        duration: 3500,
+      });
+    } catch {
+      addNotification({
+        type: 'warning',
+        title: 'Reminder Failed',
+        message: `Could not create reminder for "${doc.title}".`,
+        duration: 3500,
+      });
+    }
   };
 
-  const handleView = (doc: any) => {
+  const handleView = (doc: MappedDocument) => {
     setSelectedDoc(doc);
     setOpenedDoc(doc);
   };
 
   return (
-    <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 28, paddingBottom: 48, fontFamily: 'Inter, sans-serif' }}>
-
-      {/* Header */}
-      <div style={{ borderBottom: '1px solid #E2E0D8', paddingBottom: 24 }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap' as const, justifyContent: 'space-between', alignItems: 'flex-end', gap: 16 }}>
-          <div>
-            <span style={{ ...S.label, color: '#5B5CE2', display: 'block', marginBottom: 8 }}>Personal Life Records & Artifacts</span>
-            <h1 style={{ fontFamily: 'DM Serif Display, serif', fontSize: 'clamp(1.7rem, 4vw, 2.6rem)', color: '#1A1B1F', lineHeight: 1.08, letterSpacing: '-0.02em', marginBottom: 8 }}>
+    <div
+      style={{
+        width: '100%',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 28,
+        paddingBottom: 56,
+        fontFamily: 'var(--font-sans)',
+        color: '#18100B',
+      }}
+    >
+      {/* ── ARCHIVAL WALNUT HEADER ── */}
+      <section
+        className="ls-film-hero"
+        style={{
+          padding: '28px 30px',
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            justifyContent: 'space-between',
+            alignItems: 'flex-end',
+            gap: 20,
+            paddingBottom: 20,
+            borderBottom: '1px solid rgba(196, 160, 104, 0.20)',
+          }}
+        >
+          <div style={{ maxWidth: 640 }}>
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 8,
+                padding: '4px 12px',
+                borderRadius: 999,
+                background: 'rgba(196, 160, 104, 0.14)',
+                border: '1px solid rgba(196, 160, 104, 0.38)',
+                color: '#C4A068',
+                fontSize: 11,
+                fontWeight: 700,
+                letterSpacing: '0.11em',
+                textTransform: 'uppercase',
+                fontFamily: 'var(--font-mono)',
+                marginBottom: 12,
+              }}
+            >
+              PRIVATE RLS DOCUMENT &amp; ARTIFACT VAULT
+            </span>
+            <h1
+              style={{
+                fontFamily: 'var(--font-display)',
+                fontSize: 'clamp(2.05rem, 3.3vw, 2.85rem)',
+                fontWeight: 600,
+                color: '#FBF7ED',
+                lineHeight: 1.08,
+                letterSpacing: '-0.02em',
+                margin: '0 0 10px',
+              }}
+            >
               Documents Vault
             </h1>
-            <p style={{ fontSize: 12, color: '#5C5E66', lineHeight: 1.7, maxWidth: 460 }}>
-              Passports, utility bills, warranties, and travel vouchers stored as intelligent artifacts with automated OCR and expiry scheduling.
+            <p
+              style={{
+                fontFamily: 'var(--font-prose)',
+                fontSize: 15.5,
+                color: '#D8CBB2',
+                lineHeight: 1.65,
+                margin: 0,
+              }}
+            >
+              Electricity bills, appliance warranties, passports, and vouchers stored in your encrypted Supabase vault with automated OCR and Digital Twin calibration.
             </p>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#fff', border: '1px solid #E2E0D8', borderRadius: 999, padding: '7px 14px', width: 220 }}>
-            <Search size={13} style={{ color: '#9B9DA4', flexShrink: 0 }} />
-            <input value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
-              placeholder="Search document archive…"
-              style={{ flex: 1, border: 'none', background: 'transparent', fontSize: 12, color: '#1A1B1F', outline: 'none', fontFamily: 'Inter, sans-serif' }} />
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".pdf,image/png,image/jpeg,image/jpg"
+              onChange={handleFileSelected}
+              style={{ display: 'none' }}
+            />
+            <button
+              onClick={() => fileInputRef.current?.click()}
+              disabled={Boolean(uploadStage)}
+              className="ls-btn-gold"
+              style={{
+                cursor: uploadStage ? 'wait' : 'pointer',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {uploadStage ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} />}
+              <span>{uploadStage || 'Upload Document'}</span>
+            </button>
+
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 10,
+                background: '#0C0705',
+                border: '1px solid rgba(196, 160, 104, 0.34)',
+                borderRadius: 8,
+                padding: '10px 14px',
+                minWidth: 245,
+              }}
+            >
+              <Search size={16} style={{ color: '#C4A068', flexShrink: 0 }} />
+              <input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search OCR text, invoices, tags…"
+                style={{
+                  flex: 1,
+                  border: 'none',
+                  background: 'transparent',
+                  fontSize: 13.5,
+                  color: '#FBF7ED',
+                  outline: 'none',
+                }}
+              />
+              {searchQuery && (
+                <button
+                  onClick={() => setSearchQuery('')}
+                  style={{
+                    background: 'rgba(251, 247, 237, 0.1)',
+                    border: 'none',
+                    borderRadius: '50%',
+                    width: 20,
+                    height: 20,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: '#D8CBB2',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <X size={11} />
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
-        {/* Category chips */}
-        <div style={{ display: 'flex', flexWrap: 'wrap' as const, gap: 6, marginTop: 16 }}>
-          {CATEGORIES.map(cat => {
+        {/* Category Filter Pills */}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, paddingTop: 18 }}>
+          {CATEGORIES.map((cat) => {
             const active = activeCollection === cat.id;
             return (
-              <button key={cat.id} onClick={() => setActiveCollection(cat.id)} style={{
-                padding: '6px 14px', borderRadius: 999, fontSize: 11, fontWeight: active ? 600 : 500,
-                background: active ? '#1A1B1F' : '#fff', color: active ? '#fff' : '#5C5E66',
-                border: `1px solid ${active ? '#1A1B1F' : '#E2E0D8'}`,
-                cursor: 'pointer', fontFamily: 'Inter, sans-serif', transition: 'all 0.12s',
-              }}>
+              <button
+                key={cat.id}
+                onClick={() => setActiveCollection(cat.id)}
+                style={{
+                  padding: '8px 16px',
+                  borderRadius: 999,
+                  fontSize: 13,
+                  fontWeight: active ? 700 : 600,
+                  background: active ? '#C4A068' : 'rgba(251, 247, 237, 0.05)',
+                  color: active ? '#18100B' : '#D8CBB2',
+                  border: active
+                    ? '1px solid #C4A068'
+                    : '1px solid rgba(196, 160, 104, 0.22)',
+                  cursor: 'pointer',
+                  transition: 'all 0.18s ease',
+                }}
+              >
                 {cat.label}
               </button>
             );
           })}
         </div>
-      </div>
+      </section>
 
-      {/* Proactive Intelligence Cards */}
+      {/* ── PROACTIVE DOCUMENT INTELLIGENCE CARDS ── */}
       <div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 12 }}>
-          <Sparkles size={12} style={{ color: '#5B5CE2' }} />
-          <span style={{ ...S.label, color: '#5B5CE2' }}>Proactive Document Intelligence</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
+          <Sparkles size={14} style={{ color: '#9C7A47' }} />
+          <span className="lg-meta-label" style={{ color: '#9C7A47' }}>
+            PROACTIVE DOCUMENT &amp; TWIN INTELLIGENCE
+          </span>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 14 }}>
-          {/* Passport */}
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))',
+            gap: 16,
+          }}
+        >
+          {/* Passport Renewal Card */}
           {passportDoc && (
-            <div style={{ background: '#1C2430', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 18, padding: '20px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', minHeight: 180, position: 'relative', overflow: 'hidden' }}>
-              <div style={{ position: 'absolute', top: -20, right: -20, width: 100, height: 100, borderRadius: '50%', background: 'rgba(212,146,42,0.07)' }} />
+            <div
+              className="lg-card-light"
+              style={{
+                padding: '22px 24px',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                minHeight: 195,
+              }}
+            >
               <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                  <span style={{ fontSize: 9, fontWeight: 700, color: '#D4922A', background: 'rgba(212,146,42,0.15)', padding: '2px 8px', borderRadius: 999, letterSpacing: '0.08em', textTransform: 'uppercase' as const, fontFamily: 'Inter, sans-serif' }}>Government ID</span>
-                  <span style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 9, color: 'rgba(255,255,255,0.4)' }}>Expires {(passportDoc as any).expiryDate}</span>
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    marginBottom: 12,
+                  }}
+                >
+                  <span
+                    style={{
+                      fontSize: 10.5,
+                      fontWeight: 700,
+                      color: '#9A6324',
+                      background: 'rgba(154, 99, 36, 0.12)',
+                      border: '1px solid rgba(154, 99, 36, 0.34)',
+                      padding: '3px 10px',
+                      borderRadius: 999,
+                      letterSpacing: '0.08em',
+                      textTransform: 'uppercase',
+                      fontFamily: 'var(--font-mono)',
+                    }}
+                  >
+                    Government ID
+                  </span>
+                  <span
+                    style={{
+                      fontFamily: 'var(--font-mono)',
+                      fontSize: 11.5,
+                      color: '#6F5F4A',
+                    }}
+                  >
+                    Expires {(passportDoc as any).expiryDate}
+                  </span>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                  <Shield size={15} style={{ color: '#D4922A', flexShrink: 0 }} />
-                  <p style={{ fontFamily: 'DM Serif Display, serif', fontSize: 16, color: '#fff', lineHeight: 1.2 }}>Passport Renewal Approaching</p>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 9, marginBottom: 8 }}>
+                  <Shield size={17} style={{ color: '#9A6324', flexShrink: 0 }} />
+                  <h3
+                    style={{
+                      fontFamily: 'var(--font-display)',
+                      fontSize: 19,
+                      fontWeight: 600,
+                      color: '#18100B',
+                      margin: 0,
+                    }}
+                  >
+                    Passport Renewal Approaching
+                  </h3>
                 </div>
-                <p style={{ fontSize: 11, color: 'rgba(255,255,255,0.45)', lineHeight: 1.7 }}>
-                  Submit online before September 1st to prevent international travel delays.
+                <p style={{ fontFamily: 'var(--font-prose)', fontSize: 13.5, color: '#6F5F4A', lineHeight: 1.6, margin: 0 }}>
+                  Submit renewal online before September 1st to prevent international travel delays.
                 </p>
               </div>
-              <div style={{ display: 'flex', gap: 8, paddingTop: 14, borderTop: '1px solid rgba(255,255,255,0.08)', marginTop: 14 }}>
-                <button onClick={() => handleView(passportDoc)} style={{ flex: 1, padding: '7px 12px', background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, fontSize: 11, fontWeight: 600, color: '#fff', cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}>
-                  Inspect
+              <div
+                style={{
+                  display: 'flex',
+                  gap: 10,
+                  paddingTop: 14,
+                  borderTop: '1px solid rgba(110, 82, 52, 0.14)',
+                  marginTop: 16,
+                }}
+              >
+                <button
+                  onClick={() => handleView(passportDoc)}
+                  className="ls-btn-secondary"
+                  style={{ flex: 1 }}
+                >
+                  Inspect Record
                 </button>
-                <button onClick={() => handleReminder(passportDoc)} style={{ padding: '7px 14px', background: '#5B5CE2', border: 'none', borderRadius: 8, fontSize: 11, fontWeight: 600, color: '#fff', cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}>
+                <button
+                  onClick={() => handleReminder(passportDoc)}
+                  className="ls-btn-primary"
+                >
                   Set Reminder
                 </button>
               </div>
             </div>
           )}
 
-          {/* Electricity */}
+          {/* Electricity Bill → Digital Twin Calibration Card */}
           {elecDoc && (
-            <div style={{ background: '#fff', border: '1px solid #E2E0D8', borderRadius: 18, padding: '20px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', minHeight: 180 }}>
+            <div
+              className="lg-card-light"
+              style={{
+                padding: '22px 24px',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                minHeight: 195,
+                borderColor: 'rgba(156, 122, 71, 0.38)',
+              }}
+            >
               <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                  <span style={{ fontSize: 9, fontWeight: 700, color: '#E8808F', background: '#FCEEF0', padding: '2px 8px', borderRadius: 999, letterSpacing: '0.08em', textTransform: 'uppercase' as const, fontFamily: 'Inter, sans-serif' }}>Utility Invoice</span>
-                  <span style={{ fontFamily: 'DM Serif Display, serif', fontSize: 15, color: '#1A1B1F' }}>{(elecDoc as any).amount}</span>
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    marginBottom: 12,
+                  }}
+                >
+                  <span
+                    style={{
+                      fontSize: 10.5,
+                      fontWeight: 700,
+                      color: '#2F5D46',
+                      background: 'rgba(47, 93, 70, 0.12)',
+                      border: '1px solid rgba(47, 93, 70, 0.34)',
+                      padding: '3px 10px',
+                      borderRadius: 999,
+                      letterSpacing: '0.08em',
+                      textTransform: 'uppercase',
+                      fontFamily: 'var(--font-mono)',
+                    }}
+                  >
+                    Utility Invoice • Twin Linked
+                  </span>
+                  <span
+                    style={{
+                      fontFamily: 'var(--font-mono)',
+                      fontSize: 15,
+                      fontWeight: 700,
+                      color: '#2F5D46',
+                    }}
+                  >
+                    {(elecDoc as any).amount}
+                  </span>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                  <Receipt size={15} style={{ color: '#E8808F', flexShrink: 0 }} />
-                  <p style={{ fontFamily: 'DM Serif Display, serif', fontSize: 16, color: '#1A1B1F', lineHeight: 1.2 }}>BSES Power Bill Due Tomorrow</p>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 9, marginBottom: 8 }}>
+                  <Receipt size={17} style={{ color: '#9C7A47', flexShrink: 0 }} />
+                  <h3
+                    style={{
+                      fontFamily: 'var(--font-display)',
+                      fontSize: 19,
+                      fontWeight: 600,
+                      color: '#18100B',
+                      margin: 0,
+                    }}
+                  >
+                    Power Bill Due Tomorrow (482 kWh)
+                  </h3>
                 </div>
-                <p style={{ fontSize: 11, color: '#9B9DA4', lineHeight: 1.7 }}>
-                  Due on {(elecDoc as any).expiryDate}. Units: 482 kWh. Auto-pay not active.
+                <p style={{ fontFamily: 'var(--font-prose)', fontSize: 13.5, color: '#6F5F4A', lineHeight: 1.6, margin: 0 }}>
+                  Due on {(elecDoc as any).expiryDate}. OCR-verified units ready to calibrate your 3D Household Digital Twin.
                 </p>
               </div>
-              <div style={{ display: 'flex', gap: 8, paddingTop: 14, borderTop: '1px solid #F0EFE9', marginTop: 14 }}>
-                <button onClick={() => handleView(elecDoc)} style={{ flex: 1, padding: '7px 12px', background: '#F8F7F4', border: '1px solid #E2E0D8', borderRadius: 8, fontSize: 11, fontWeight: 600, color: '#1A1B1F', cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  gap: 10,
+                  paddingTop: 14,
+                  borderTop: '1px solid rgba(110, 82, 52, 0.14)',
+                  marginTop: 16,
+                }}
+              >
+                <button
+                  onClick={() => handleView(elecDoc)}
+                  className="ls-btn-secondary"
+                  style={{ flex: 1 }}
+                >
                   Inspect Invoice
                 </button>
-                <button onClick={() => handleReminder(elecDoc)} style={{ padding: '7px 14px', background: '#2E8B72', border: 'none', borderRadius: 8, fontSize: 11, fontWeight: 600, color: '#fff', cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}>
-                  Schedule
+                <button
+                  onClick={() => router.push('/twin?focus=calibration')}
+                  className="ls-btn-gold"
+                >
+                  <Cpu size={14} />
+                  <span>Calibrate Twin</span>
                 </button>
               </div>
             </div>
@@ -170,12 +627,46 @@ export default function DocumentsVault() {
         </div>
       </div>
 
-      {/* Artifacts Grid */}
+      {/* ── TRUE 3D SOLAR-SYSTEM ORBITAL ARCHIVAL LIBRARY (REAL DOCUMENTS) ── */}
+      {!loading && !errorMsg && (
+        <OrbitalLibrary3D
+          eyebrow="3D SOLAR-SYSTEM DOCUMENT LIBRARY"
+          title="Every document, bound and in orbit."
+          subtitle="Your persisted documents revolve around your LifeSphere core across concentric orbital paths. Hover to pause; click any hardcover volume to inspect."
+          items={documents.map((doc) => ({
+            id: doc.id,
+            title: doc.title,
+            category: doc.category,
+            date: doc.date,
+            summary: doc.summary,
+            sourceType: 'document',
+            onOpen: () => handleView(doc),
+          }))}
+          emptyActionLabel="Upload your first PDF or image to place it in orbit"
+          onEmptyAction={() => fileInputRef.current?.click()}
+          onAskOrbit={(item) => {
+            setOrbitOpen(true);
+            sendMessage(`Analyze document metadata for: ${item.title}`, () => {});
+          }}
+        />
+      )}
+
+      {/* ── ARTIFACTS GRID ── */}
       <div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 12 }}>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))',
+            gap: 16,
+          }}
+        >
           <AnimatePresence>
             {filtered.map((doc, idx) => {
-              const cc = CAT_COLORS[doc.category] || { color: '#9B9DA4', bg: '#F8F7F4' };
+              const cc = CAT_COLORS[doc.category] || {
+                color: '#9C7A47',
+                bg: 'rgba(196, 160, 104, 0.16)',
+                border: 'rgba(156, 122, 71, 0.35)',
+              };
               return (
                 <motion.div
                   key={doc.id}
@@ -185,62 +676,244 @@ export default function DocumentsVault() {
                   exit={{ opacity: 0, scale: 0.95 }}
                   transition={{ delay: idx * 0.03 }}
                   onClick={() => handleView(doc)}
+                  className="lg-card-light"
                   style={{
-                    background: '#fff', border: '1px solid #E2E0D8', borderRadius: 14,
-                    padding: '16px', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 10,
-                    transition: 'border-color 0.15s, box-shadow 0.15s',
+                    padding: '18px 20px',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    gap: 12,
                   }}
-                  onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.borderColor = '#D4D4FF'; el.style.boxShadow = '0 2px 12px rgba(91,92,226,0.08)'; }}
-                  onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.borderColor = '#E2E0D8'; el.style.boxShadow = 'none'; }}
                 >
-                  {/* Top row */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                    <div style={{ width: 36, height: 36, borderRadius: 10, background: cc.bg, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <FileText size={16} style={{ color: cc.color }} />
+                  <div>
+                    {/* Top Row */}
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'flex-start',
+                        marginBottom: 12,
+                      }}
+                    >
+                      <div
+                        style={{
+                          width: 40,
+                          height: 40,
+                          borderRadius: 8,
+                          background: cc.bg,
+                          border: `1px solid ${cc.border}`,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <FileText size={18} style={{ color: cc.color }} />
+                      </div>
+                      {(doc as any).amount && (
+                        <span
+                          style={{
+                            fontFamily: 'var(--font-mono)',
+                            fontSize: 13.5,
+                            fontWeight: 700,
+                            color: '#2F5D46',
+                          }}
+                        >
+                          {(doc as any).amount}
+                        </span>
+                      )}
                     </div>
-                    {(doc as any).amount && (
-                      <span style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 12, fontWeight: 700, color: '#1A1B1F' }}>{(doc as any).amount}</span>
+
+                    {/* Title & Category */}
+                    <div style={{ marginBottom: 8 }}>
+                      <h3
+                        style={{
+                          fontFamily: 'var(--font-display)',
+                          fontSize: 18,
+                          fontWeight: 600,
+                          color: '#18100B',
+                          margin: '0 0 6px',
+                          lineHeight: 1.25,
+                        }}
+                      >
+                        {doc.title}
+                      </h3>
+                      <span
+                        style={{
+                          fontSize: 10,
+                          fontWeight: 700,
+                          letterSpacing: '0.08em',
+                          textTransform: 'uppercase',
+                          color: cc.color,
+                          background: cc.bg,
+                          border: `1px solid ${cc.border}`,
+                          padding: '3px 9px',
+                          borderRadius: 999,
+                          fontFamily: 'var(--font-mono)',
+                          marginRight: 6,
+                        }}
+                      >
+                        {doc.category}
+                      </span>
+                      <span
+                        style={{
+                          fontSize: 10,
+                          fontWeight: 700,
+                          letterSpacing: '0.06em',
+                          textTransform: 'uppercase',
+                          color: doc.processingStatus === 'completed' ? '#2F5D46' : '#9A6324',
+                          background: '#EFE6D4',
+                          border: '1px solid rgba(110, 82, 52, 0.22)',
+                          padding: '3px 8px',
+                          borderRadius: 999,
+                          fontFamily: 'var(--font-mono)',
+                        }}
+                      >
+                        OCR: {doc.processingStatus || 'pending'}
+                      </span>
+                    </div>
+
+                    {doc.summary && (
+                      <p
+                        style={{
+                          fontFamily: 'var(--font-prose)',
+                          fontSize: 13,
+                          color: '#6F5F4A',
+                          lineHeight: 1.55,
+                          margin: '8px 0 0',
+                          display: '-webkit-box',
+                          WebkitLineClamp: 2,
+                          WebkitBoxOrient: 'vertical' as any,
+                          overflow: 'hidden',
+                        }}
+                      >
+                        {doc.summary}
+                      </p>
                     )}
                   </div>
 
-                  {/* Title & tags */}
                   <div>
-                    <p style={{ fontFamily: 'DM Serif Display, serif', fontSize: 14, color: '#1A1B1F', marginBottom: 4, lineHeight: 1.25 }}>{doc.title}</p>
-                    <span style={{ fontSize: 9, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase' as const, color: cc.color, background: cc.bg, padding: '2px 7px', borderRadius: 5, fontFamily: 'Inter, sans-serif' }}>
-                      {doc.category}
-                    </span>
-                  </div>
+                    {(doc as any).expiryDate && (
+                      <div
+                        style={{
+                          fontSize: 11.5,
+                          color: '#9A6324',
+                          fontFamily: 'var(--font-mono)',
+                          marginBottom: 8,
+                        }}
+                      >
+                        Expires {(doc as any).expiryDate}
+                      </div>
+                    )}
 
-                  {/* Expiry */}
-                  {(doc as any).expiryDate && (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 10, color: '#9B9DA4', fontFamily: 'JetBrains Mono, monospace' }}>
-                      Expires {(doc as any).expiryDate}
+                    {/* Footer */}
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        paddingTop: 10,
+                        borderTop: '1px solid rgba(110, 82, 52, 0.14)',
+                      }}
+                    >
+                      <span
+                        style={{
+                          fontSize: 11,
+                          color: '#6F5F4A',
+                          fontFamily: 'var(--font-mono)',
+                        }}
+                      >
+                        {doc.date}
+                      </span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleReminder(doc);
+                          }}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 5,
+                            fontSize: 12,
+                            fontWeight: 700,
+                            color: '#9C7A47',
+                            background: 'none',
+                            border: 'none',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <Bell size={12} />
+                          <span>Remind</span>
+                        </button>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDelete(doc.id, doc.title);
+                          }}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 4,
+                            fontSize: 12,
+                            fontWeight: 700,
+                            color: '#963B2D',
+                            background: 'none',
+                            border: 'none',
+                            cursor: 'pointer',
+                          }}
+                          title="Delete document"
+                        >
+                          <Trash2 size={12} />
+                        </button>
+                      </div>
                     </div>
-                  )}
-
-                  {/* Footer */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 8, borderTop: '1px solid #F0EFE9' }}>
-                    <span style={{ fontSize: 9, color: '#9B9DA4', fontFamily: 'JetBrains Mono, monospace' }}>{doc.date}</span>
-                    <button
-                      onClick={e => { e.stopPropagation(); handleReminder(doc); }}
-                      style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 10, fontWeight: 600, color: '#5B5CE2', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}>
-                      <Bell size={10} /> Remind
-                    </button>
                   </div>
                 </motion.div>
               );
             })}
           </AnimatePresence>
 
-          {filtered.length === 0 && (
-            <div style={{ gridColumn: '1 / -1', background: '#fff', border: '1px solid #E2E0D8', borderRadius: 16, padding: '48px 24px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
-              <FileText size={28} style={{ color: '#9B9DA4' }} />
-              <p style={{ fontFamily: 'DM Serif Display, serif', fontSize: 16, color: '#1A1B1F' }}>No documents found</p>
-              <p style={{ fontSize: 11, color: '#9B9DA4' }}>No records match "{searchQuery || activeCollection}".</p>
+          {loading && (
+            <div className="lg-card-light" style={{ gridColumn: '1 / -1', padding: '40px 24px', textAlign: 'center', color: '#6F5F4A' }}>
+              <Loader2 size={24} className="animate-spin" style={{ margin: '0 auto 10px', color: '#9C7A47' }} />
+              Loading documents from encrypted vault…
+            </div>
+          )}
+
+          {!loading && errorMsg && (
+            <div className="lg-card-light" style={{ gridColumn: '1 / -1', padding: '32px 24px', textAlign: 'center', color: '#963B2D' }}>
+              {errorMsg}
+            </div>
+          )}
+
+          {!loading && !errorMsg && filtered.length === 0 && (
+            <div
+              className="lg-card-light"
+              style={{
+                gridColumn: '1 / -1',
+                padding: '48px 24px',
+                textAlign: 'center',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: 10,
+              }}
+            >
+              <FileText size={32} style={{ color: '#9C7A47' }} />
+              <div style={{ fontSize: 19, fontWeight: 600, color: '#18100B', fontFamily: 'var(--font-display)' }}>
+                No documents found
+              </div>
+              <p style={{ fontFamily: 'var(--font-prose)', fontSize: 13.5, color: '#6F5F4A', margin: 0 }}>
+                No records match &ldquo;{searchQuery || activeCollection}&rdquo;.
+              </p>
             </div>
           )}
         </div>
       </div>
+
+      {/* Document Intelligence Modal Viewer */}
+      <DocumentViewer />
     </div>
   );
 }

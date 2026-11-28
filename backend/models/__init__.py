@@ -7,6 +7,23 @@ from models.memory_event import MemoryEvent
 from models.photo import Photo
 from models.utility_record import UtilityRecord
 from models.reminder import Reminder
+from models.subscription import Subscription
+from models.circle import Circle, CircleMember
+from models.financial import FinancialProfile, SavingsGoal
+from models.chat import ChatConversation, ChatMessage
+from models.lifegrid_modules import SpaceItem, ConnectMessage, RehomeListing
+from models.journal import JournalEntry
+from models.lifegrid import (
+    DataOrigin,
+    TariffConfiguration,
+    Household,
+    Room,
+    Appliance,
+    CalibrationRun,
+    SimulationScenario,
+    EnergyDevice,
+    EnergyReading,
+)
 
 __all__ = [
     "Base",
@@ -22,4 +39,21 @@ __all__ = [
     "Photo",
     "UtilityRecord",
     "Reminder",
+    "DataOrigin",
+    "TariffConfiguration",
+    "Household",
+    "Room",
+    "Appliance",
+    "CalibrationRun",
+    "SimulationScenario",
+    "EnergyDevice",
+    "EnergyReading",
+    "FinancialProfile",
+    "SavingsGoal",
+    "ChatConversation",
+    "ChatMessage",
+    "SpaceItem",
+    "ConnectMessage",
+    "RehomeListing",
+    "JournalEntry",
 ]

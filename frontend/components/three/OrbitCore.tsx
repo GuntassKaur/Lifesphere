@@ -38,12 +38,12 @@ function CoreMesh({ scale = 1.0 }) {
 
   return (
     <group>
-      {/* Inner Living Core — Soft Warm White */}
+      {/* Inner Living Core — Warm Ivory */}
       <Sphere ref={meshRef} args={[1, 64, 64]} scale={scale}>
         <MeshDistortMaterial
-          color="#F2F2F5"
-          roughness={0.15}
-          metalness={0.4}
+          color="#FBF7ED"
+          roughness={0.18}
+          metalness={0.45}
           distort={0.2}
           speed={1.0}
           clearcoat={1.0}
@@ -51,15 +51,15 @@ function CoreMesh({ scale = 1.0 }) {
         />
       </Sphere>
 
-      {/* Outer Subtle Indigo Aura */}
+      {/* Outer Subtle Antique Gold Aura */}
       <Sphere ref={auraRef} args={[1, 48, 48]} scale={scale * 1.25}>
         <meshPhysicalMaterial
-          color="#6C6FFF"
+          color="#C4A068"
           transparent
-          opacity={0.25}
-          roughness={0.1}
-          metalness={0.1}
-          transmission={0.9}
+          opacity={0.28}
+          roughness={0.12}
+          metalness={0.2}
+          transmission={0.85}
           thickness={0.5}
         />
       </Sphere>

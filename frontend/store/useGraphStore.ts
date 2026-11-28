@@ -10,6 +10,7 @@ export interface GraphNodeData {
   date: string;
   location?: string;
   summary?: string;
+  imageUrl?: string;
   metadata?: Record<string, unknown>;
 }
 

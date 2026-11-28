@@ -2,10 +2,14 @@ import uuid
 from typing import List, Dict, Any
 from sqlalchemy.orm import Session
 from sqlalchemy import func
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import datetime
 from models.document import Document
-from models.enums import DocumentType, UtilityType
+from models.enums import DocumentType, ReminderStatus, UtilityType
+from models.memory_event import MemoryEvent
+from models.photo import Photo
+from models.reminder import Reminder
+from models.subscription import Subscription
 from models.utility_record import UtilityRecord
 from schemas.analytics import (
     DashboardAnalyticsResponse, MonthlySpendItem, CategorySpendItem,
@@ -45,41 +49,49 @@ class LifestyleService:
             amount = Decimal("0.00")
             if amount_val is not None:
                 try:
-                    amount = Decimal(str(amount_val))
-                except (ValueError, TypeError):
+                    parsed = Decimal(str(amount_val))
+                    if parsed > 0:
+                        amount = parsed
+                except (ValueError, TypeError, InvalidOperation):
                     pass
 
             # Extract issue date YYYY-MM
-            issue_date_str = meta.get("issue_date") or doc.upload_date.strftime("%Y-%m-%d")
+            issue_date_str = str(meta.get("issue_date") or doc.upload_date.strftime("%Y-%m-%d"))
             month_key = issue_date_str[:7] # YYYY-MM
             
             # Accumulate spending
             monthly_spent_map[month_key] = monthly_spent_map.get(month_key, Decimal("0.00")) + amount
 
             # Accumulate categories
-            cat = doc.document_type.value
+            cat = doc.document_type.value if hasattr(doc.document_type, "value") else str(doc.document_type)
             category_spent_map[cat] = category_spent_map.get(cat, Decimal("0.00")) + amount
 
             # Travel & medical counts
-            if doc.document_type == DocumentType.RECEIPT and ("trip" in doc.title.lower() or "travel" in doc.title.lower()):
+            if cat == DocumentType.RECEIPT.value and ("trip" in doc.title.lower() or "travel" in doc.title.lower()):
                 travel_count += 1
             if "medical" in doc.title.lower() or "health" in doc.title.lower() or "prescription" in doc.title.lower():
                 medical_count += 1
 
             # Populate largest expenses
             if amount > 0:
+                parsed_date = doc.upload_date.date()
+                if meta.get("issue_date"):
+                    try:
+                        parsed_date = datetime.datetime.strptime(str(meta.get("issue_date")), "%Y-%m-%d").date()
+                    except ValueError:
+                        pass
                 largest_expenses.append(
                     LargestExpenseItem(
                         document_id=str(doc.id),
                         title=doc.title,
                         vendor=meta.get("vendor"),
                         amount=amount,
-                        date=datetime.datetime.strptime(issue_date_str, "%Y-%m-%d").date() if meta.get("issue_date") else doc.upload_date.date()
+                        date=parsed_date
                     )
                 )
 
             # Populate warranty expirations
-            if doc.document_type == DocumentType.WARRANTY:
+            if cat == DocumentType.WARRANTY.value:
                 exp_date_str = meta.get("expiry_date")
                 pur_date_str = meta.get("issue_date") or doc.upload_date.strftime("%Y-%m-%d")
                 
@@ -126,7 +138,8 @@ class LifestyleService:
         # 2. Fetch Utility Record trends
         # Retrieve utility data from database
         utility_records = db.query(UtilityRecord).filter(
-            UtilityRecord.user_id == user_id
+            UtilityRecord.user_id == user_id,
+            UtilityRecord.deleted_at == None
         ).order_by(UtilityRecord.bill_date.asc()).all()
 
         utility_trends_map: Dict[str, Dict[str, Decimal]] = {}
@@ -134,7 +147,8 @@ class LifestyleService:
             m_key = ur.bill_date.strftime("%Y-%m")
             if m_key not in utility_trends_map:
                 utility_trends_map[m_key] = {}
-            utility_trends_map[m_key][ur.utility_type.value] = ur.amount
+            u_type = ur.utility_type.value if hasattr(ur.utility_type, "value") else str(ur.utility_type)
+            utility_trends_map[m_key][u_type] = utility_trends_map[m_key].get(u_type, Decimal("0.00")) + ur.amount
 
         expense_trends = [
             ExpenseTrendItem(
@@ -165,13 +179,23 @@ class LifestyleService:
                     m = d.metadata_json or {}
                     amt = m.get("total_amount")
                     if amt is not None:
-                        amounts.append(Decimal(str(amt)))
-                    dates.append(m.get("issue_date") or d.upload_date.strftime("%Y-%m-%d"))
-                
+                        try:
+                            amounts.append(Decimal(str(amt)))
+                        except Exception:
+                            pass
+                    raw_date = m.get("issue_date")
+                    if isinstance(raw_date, str) and len(raw_date) >= 10:
+                        dates.append(raw_date[:10])
+                    else:
+                        dates.append(d.upload_date.strftime("%Y-%m-%d"))
+
                 if amounts:
                     avg_amt = sum(amounts) / len(amounts)
                     dates.sort()
-                    last_date = datetime.datetime.strptime(dates[-1], "%Y-%m-%d").date()
+                    try:
+                        last_date = datetime.datetime.strptime(dates[-1], "%Y-%m-%d").date()
+                    except Exception:
+                        last_date = doc_list[-1].upload_date.date()
                     
                     recurring_payments.append(
                         RecurringPaymentItem(
@@ -182,6 +206,57 @@ class LifestyleService:
                         )
                     )
 
+        # 4. Exact user-scoped entity counts and normalized active subscriptions
+        documents_count = len(docs)
+        photos_count = (
+            db.query(func.count(Photo.id))
+            .filter(Photo.user_id == user_id, Photo.deleted_at == None)
+            .scalar()
+            or 0
+        )
+        memories_count = (
+            db.query(func.count(MemoryEvent.id))
+            .filter(MemoryEvent.user_id == user_id, MemoryEvent.deleted_at == None)
+            .scalar()
+            or 0
+        )
+        pending_reminders_count = (
+            db.query(func.count(Reminder.id))
+            .filter(
+                Reminder.user_id == user_id,
+                Reminder.deleted_at == None,
+                Reminder.status != ReminderStatus.COMPLETED.value,
+            )
+            .scalar()
+            or 0
+        )
+
+        active_subs = (
+            db.query(Subscription)
+            .filter(
+                Subscription.user_id == user_id,
+                Subscription.deleted_at == None,
+                Subscription.status == "active",
+            )
+            .all()
+        )
+        normalized_sub_total = Decimal("0.00")
+        for s in active_subs:
+            amt = Decimal(str(s.monthly_amount or 0))
+            if (s.billing_cycle or "monthly").lower() == "yearly":
+                normalized_sub_total += amt / Decimal("12")
+            else:
+                normalized_sub_total += amt
+        normalized_sub_total = normalized_sub_total.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+        docs_spend = sum(category_spent_map.values(), Decimal("0.00"))
+        # Exclude UtilityRecords auto-ingested from a Document already counted in docs_spend
+        utility_spend = sum(
+            (Decimal(str(ur.amount or 0)) for ur in utility_records if not getattr(ur, "source_document_id", None)),
+            Decimal("0.00"),
+        )
+        total_tracked_spend = (docs_spend + utility_spend).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
         return DashboardAnalyticsResponse(
             monthly_spending=monthly_spending,
             category_spending=category_spending,
@@ -190,5 +265,12 @@ class LifestyleService:
             largest_expenses=largest_expenses,
             warranties=warranties,
             travel_count_last_year=travel_count,
-            medical_records_count=medical_count
+            medical_records_count=medical_count,
+            documents_count=documents_count,
+            photos_count=photos_count,
+            memories_count=memories_count,
+            pending_reminders_count=pending_reminders_count,
+            active_subscriptions_count=len(active_subs),
+            normalized_monthly_subscription_inr=normalized_sub_total,
+            total_tracked_spend_inr=total_tracked_spend,
         )

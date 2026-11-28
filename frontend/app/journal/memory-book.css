@@ -1,0 +1,128 @@
+/* Scoped styles for LifeSphere Memory Book (/journal) — does not affect other pages */
+
+.mb-display {
+  font-family: var(--font-serif-display), "Georgia", "Times New Roman", serif;
+}
+
+.mb-prose {
+  font-family: var(--font-serif-body), "Georgia", "Times New Roman", serif;
+}
+
+.mb-desk-surface {
+  background: radial-gradient(ellipse at 50% 25%, #2A2018 0%, #17110C 65%, #0D0906 100%);
+}
+
+.mb-walnut-shell {
+  background: linear-gradient(145deg, #F4ECDC 0%, #EADEC8 100%);
+  border: 1px solid rgba(110, 82, 52, 0.28);
+  box-shadow: 0 18px 42px rgba(15, 10, 5, 0.12), inset 0 1px 0 rgba(255, 252, 245, 0.7);
+}
+
+.mb-archival-strip {
+  background: linear-gradient(180deg, #FBF7EE 0%, #F3EAD8 100%);
+  border: 1px solid rgba(122, 92, 58, 0.24);
+  box-shadow: 0 8px 24px rgba(24, 16, 8, 0.06);
+}
+
+/* Full-screen physical book binding */
+.mb-book-cover {
+  position: relative;
+  background: linear-gradient(150deg, #34241B 0%, #241912 48%, #18100B 100%);
+  border: 1px solid rgba(196, 160, 104, 0.28);
+  border-radius: 10px;
+  padding: 14px 18px;
+  box-shadow:
+    0 34px 80px rgba(0, 0, 0, 0.78),
+    0 8px 20px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 232, 198, 0.12),
+    inset 0 0 0 2px rgba(168, 132, 82, 0.14);
+}
+
+/* Layered paper stack edges on outer sides of the open spread */
+.mb-paper-stack {
+  position: relative;
+  border-radius: 4px;
+  box-shadow:
+    -5px 0 0 -1px #DFD3BC,
+    -6px 0 0 -1px rgba(80, 56, 32, 0.35),
+    -10px 0 0 -2px #D2C3A7,
+    -11px 0 0 -2px rgba(80, 56, 32, 0.35),
+    5px 0 0 -1px #DFD3BC,
+    6px 0 0 -1px rgba(80, 56, 32, 0.35),
+    10px 0 0 -2px #D2C3A7,
+    11px 0 0 -2px rgba(80, 56, 32, 0.35),
+    0 12px 30px rgba(0, 0, 0, 0.45);
+}
+
+/* Subtle paper grain overlay */
+.mb-paper-grain {
+  background-image: radial-gradient(rgba(90, 65, 38, 0.045) 1px, transparent 0);
+  background-size: 16px 16px;
+}
+
+.mb-page-left {
+  background:
+    linear-gradient(
+      90deg,
+      #EFE4CE 0%,
+      #F9F3E6 10%,
+      #FBF7ED 78%,
+      #F1E6D2 94%,
+      #DFD0B5 100%
+    );
+}
+
+.mb-page-right {
+  background:
+    linear-gradient(
+      270deg,
+      #EFE4CE 0%,
+      #F9F3E6 10%,
+      #FBF7ED 78%,
+      #F1E6D2 94%,
+      #DFD0B5 100%
+    );
+}
+
+.mb-page-single {
+  background: linear-gradient(180deg, #FBF7ED 0%, #F4EBD8 100%);
+}
+
+/* Realistic central spine gutter */
+.mb-spine-gutter {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 34px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 5;
+  background: linear-gradient(
+    90deg,
+    rgba(58, 39, 20, 0) 0%,
+    rgba(58, 39, 20, 0.09) 32%,
+    rgba(36, 22, 10, 0.24) 50%,
+    rgba(58, 39, 20, 0.09) 68%,
+    rgba(58, 39, 20, 0) 100%
+  );
+}
+
+@media (max-width: 859px) {
+  .mb-book-cover {
+    padding: 8px;
+  }
+  .mb-paper-stack {
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+  }
+  .mb-spine-gutter {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mb-reduce-motion {
+    transition: none !important;
+    animation: none !important;
+  }
+}

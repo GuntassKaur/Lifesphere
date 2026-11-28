@@ -5,7 +5,7 @@ from pydantic import BaseModel
 from models.enums import ReminderType, ReminderStatus
 
 class ReminderCreate(BaseModel):
-    user_id: uuid.UUID
+    user_id: Optional[uuid.UUID] = None
     document_id: Optional[uuid.UUID] = None
     title: str
     reminder_type: ReminderType
@@ -30,3 +30,4 @@ class ReminderResponse(BaseModel):
 
     class Config:
         from_attributes = True
+

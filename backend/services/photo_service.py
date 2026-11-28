@@ -146,6 +146,16 @@ class PhotoService:
         ).first()
 
         if existing:
+            if existing.storage_path:
+                try:
+                    client = get_supabase_client(user_id=user_id)
+                    signed_res = client.storage.from_(SUPABASE_BUCKET_NAME).create_signed_url(
+                        existing.storage_path, 3600
+                    )
+                    if isinstance(signed_res, dict) and (signed_res.get("signedURL") or signed_res.get("signedUrl")):
+                        existing.file_url = signed_res.get("signedURL") or signed_res.get("signedUrl")
+                except Exception:
+                    pass
             return existing
 
         # 3. Upload photo file to storage bucket
@@ -153,13 +163,23 @@ class PhotoService:
         storage_path = f"{str(user_id)}/photos/{str(unique_id)}_{filename}"
         
         try:
-            client = get_supabase_client()
+            client = get_supabase_client(user_id=user_id)
             client.storage.from_(SUPABASE_BUCKET_NAME).upload(
                 path=storage_path,
                 file=file_bytes,
                 file_options={"content-type": content_type}
             )
-            file_url = client.storage.from_(SUPABASE_BUCKET_NAME).get_public_url(storage_path)
+            try:
+                signed_res = client.storage.from_(SUPABASE_BUCKET_NAME).create_signed_url(
+                    storage_path, 3600
+                )
+                file_url = (
+                    (signed_res.get("signedURL") or signed_res.get("signedUrl"))
+                    if isinstance(signed_res, dict)
+                    else None
+                ) or client.storage.from_(SUPABASE_BUCKET_NAME).get_public_url(storage_path)
+            except Exception:
+                file_url = client.storage.from_(SUPABASE_BUCKET_NAME).get_public_url(storage_path)
         except Exception as e:
             raise RuntimeError(f"Storage photo upload failed: {e}")
 
@@ -176,7 +196,7 @@ class PhotoService:
             file_size=len(file_bytes),
             checksum=checksum,
             captured_date=captured_date,
-            location=filename.split(".")[0], # default to filename
+            location=None,
             latitude=lat,
             longitude=lon
         )
@@ -187,7 +207,12 @@ class PhotoService:
         return db_photo
 
     @classmethod
-    def generate_caption(cls, photo_id: uuid.UUID, db: Session) -> Tuple[str, Optional[uuid.UUID]]:
+    def generate_caption(
+        cls,
+        photo_id: uuid.UUID,
+        db: Session,
+        user_id: Optional[uuid.UUID] = None
+    ) -> Tuple[str, Optional[uuid.UUID]]:
         """
         Downloads the photo, calls Gemini Multimodal API with image bytes to generate
         a brief description caption, and updates the photo location/details context.
@@ -195,10 +220,12 @@ class PhotoService:
         photo = db.query(Photo).filter(Photo.id == photo_id, Photo.deleted_at == None).first()
         if not photo:
             raise ValueError(f"Photo with ID {photo_id} not found.")
+        if user_id is not None and photo.user_id != user_id:
+            raise PermissionError("Not authorized to access this photo.")
 
         try:
-            # 1. Download file bytes
-            client = get_supabase_client()
+            # 1. Download file bytes (with user-scoped RLS)
+            client = get_supabase_client(user_id=photo.user_id)
             photo_bytes = client.storage.from_(SUPABASE_BUCKET_NAME).download(photo.storage_path)
             
             # 2. Convert to PIL Image for multimodal prompt
@@ -220,9 +247,8 @@ class PhotoService:
             logger.error(f"Gemini photo captioning failed: {e}")
             raise RuntimeError(f"AI caption generation failed: {e}")
 
-        # 4. Update photo metadata in PostgreSQL
-        # Save caption into the location/name attribute for catalog search
-        photo.location = caption
+        # 4. Update photo metadata in PostgreSQL without overwriting location
+        photo.caption = caption
         db.commit()
 
         return caption, photo.event_id

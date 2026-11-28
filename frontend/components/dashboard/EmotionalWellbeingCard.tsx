@@ -2,7 +2,7 @@
 
 import React, { useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { HeartPulse, TrendingUp, TrendingDown, Minus, Sparkles, ShieldAlert, Smile, Meh, Frown, Activity, CloudOff } from 'lucide-react';
+import { HeartPulse, TrendingUp, TrendingDown, Minus, Sparkles, ShieldAlert, Smile, Meh, Frown, Activity } from 'lucide-react';
 import { useSentimentTrendsQuery } from '@/hooks/useApiQueries';
 
 interface EmotionalWellbeingCardProps {
@@ -16,7 +16,7 @@ function SentimentMiniChart({ signals }: { signals: { sentiment: string }[] }) {
       s.sentiment === 'positive' ? 1 : s.sentiment === 'negative' ? 0 : 0.5
     );
     if (vals.length < 2) return null;
-    const W = 220, H = 52, pad = 4;
+    const W = 220, H = 56, pad = 5;
     const step = (W - pad * 2) / (vals.length - 1);
     const points = vals.map((v, i) => ({ x: pad + i * step, y: pad + (1 - v) * (H - pad * 2) }));
     const pathD = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
@@ -27,17 +27,17 @@ function SentimentMiniChart({ signals }: { signals: { sentiment: string }[] }) {
   if (!pts) return null;
 
   return (
-    <svg width={pts.W} height={pts.H} viewBox={`0 0 ${pts.W} ${pts.H}`} style={{ width: '100%', height: 52, overflow: 'visible' }}>
+    <svg width={pts.W} height={pts.H} viewBox={`0 0 ${pts.W} ${pts.H}`} style={{ width: '100%', height: 56, overflow: 'visible' }}>
       <defs>
         <linearGradient id="sg-fill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#5B5CE2" stopOpacity="0.18" />
-          <stop offset="100%" stopColor="#5B5CE2" stopOpacity="0.02" />
+          <stop offset="0%" stopColor="#C4A068" stopOpacity="0.28" />
+          <stop offset="100%" stopColor="#C4A068" stopOpacity="0.02" />
         </linearGradient>
       </defs>
       <path d={pts.areaD} fill="url(#sg-fill)" />
-      <path d={pts.pathD} fill="none" stroke="#5B5CE2" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="ls-chart-line" />
+      <path d={pts.pathD} fill="none" stroke="#C4A068" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
       {pts.points.map((p, i) => (
-        <circle key={i} cx={p.x} cy={p.y} r={2.5} fill="#5B5CE2" opacity={0.7} />
+        <circle key={i} cx={p.x} cy={p.y} r={3} fill="#9DBFA9" stroke="#0C0705" strokeWidth={1.5} />
       ))}
     </svg>
   );
@@ -49,9 +49,20 @@ export default function EmotionalWellbeingCard({ compact = false }: EmotionalWel
   // ── Loading Skeleton ──────────────────────────────────────────
   if (isLoading) {
     return (
-      <div style={{ background: '#FFFFFF', border: '1px solid #E5E3DC', borderRadius: 16, padding: compact ? '16px 20px' : '22px 24px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div
+        className="lg-card"
+        style={{
+          background: 'linear-gradient(160deg, rgba(26, 38, 55, 0.94) 0%, rgba(13, 20, 33, 0.96) 100%)',
+          border: '1px solid rgba(148, 163, 184, 0.16)',
+          borderRadius: 18,
+          padding: compact ? '18px 20px' : '24px 26px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 16,
+        }}
+      >
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div className="ls-skeleton" style={{ width: 32, height: 32, borderRadius: 8 }} />
+          <div className="ls-skeleton" style={{ width: 34, height: 34, borderRadius: 10 }} />
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6 }}>
             <div className="ls-skeleton" style={{ width: 100, height: 9 }} />
             <div className="ls-skeleton" style={{ width: 180, height: 15 }} />
@@ -61,30 +72,44 @@ export default function EmotionalWellbeingCard({ compact = false }: EmotionalWel
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
           {[...Array(3)].map((_, i) => <div key={i} className="ls-skeleton" style={{ height: 60, borderRadius: 10 }} />)}
         </div>
-        <div className="ls-skeleton" style={{ height: 8, borderRadius: 4 }} />
       </div>
     );
   }
 
-  // ── Backend Unavailable ───────────────────────────────────────
+  // ── Unauthenticated / Offline State ───────────────────────────
   if (isError || !data) {
     return (
-      <div style={{ background: '#FFFFFF', border: '1px solid #E5E3DC', borderRadius: 16, padding: compact ? '16px 20px' : '22px 24px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div style={{ width: 32, height: 32, borderRadius: 8, background: '#FCEEF0', color: '#E8808F', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            <CloudOff size={16} />
+      <div
+        className="lg-card"
+        style={{
+          background: 'linear-gradient(160deg, rgba(26, 38, 55, 0.94) 0%, rgba(13, 20, 33, 0.96) 100%)',
+          border: '1px solid rgba(148, 163, 184, 0.16)',
+          borderRadius: 18,
+          padding: compact ? '18px 20px' : '24px 26px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 12,
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div style={{ width: 36, height: 36, borderRadius: 10, background: 'rgba(54, 200, 244, 0.14)', border: '1px solid rgba(54, 200, 244, 0.3)', color: '#C4A068', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <HeartPulse size={17} />
           </div>
           <div>
-            <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#E8808F', fontFamily: 'Inter, sans-serif', display: 'block' }}>Service Unavailable</span>
-            <h3 style={{ fontFamily: 'DM Serif Display, serif', fontSize: 16, color: '#17181C', margin: 0 }}>Emotional Insights Offline</h3>
+            <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#C4A068', fontFamily: 'var(--font-mono)', display: 'block' }}>
+              LIFESPHERE • WELLBEING SYNTHESIS
+            </span>
+            <h3 style={{ fontFamily: 'var(--font-display)', fontSize: 18, fontWeight: 700, color: '#FBF7ED', margin: 0 }}>
+              Personal Emotional &amp; Routine Signals
+            </h3>
           </div>
         </div>
-        <p style={{ fontSize: 12, color: '#6B6D73', lineHeight: 1.65, margin: 0 }}>
-          Unable to reach the LifeSphere backend. Check that the server is running and your credentials are configured.
+        <p style={{ fontSize: 14, color: '#D8CBB2', lineHeight: 1.65, margin: 0 }}>
+          Sign in to sync live sentiment trends from your encrypted memory journal, or explore your connected LifeSphere chapters in the timeline.
         </p>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, paddingTop: 4, borderTop: '1px solid #F2F0E9', color: '#9A9C9F', fontSize: 10 }}>
-          <ShieldAlert size={12} style={{ color: '#9A9C9F', flexShrink: 0 }} />
-          <span>These insights are AI-generated emotional signals, not medical or psychological diagnoses.</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, paddingTop: 8, borderTop: '1px solid rgba(148, 163, 184, 0.12)', color: '#B5A38C', fontSize: 11 }}>
+          <ShieldAlert size={13} style={{ color: '#B5A38C', flexShrink: 0 }} />
+          <span>Insights are AI-derived reflection signals, not medical or psychological diagnoses.</span>
         </div>
       </div>
     );
@@ -96,19 +121,36 @@ export default function EmotionalWellbeingCard({ compact = false }: EmotionalWel
   // ── No Memories Yet ───────────────────────────────────────────
   if (!hasSignals || totalSignals === 0) {
     return (
-      <div style={{ background: '#FFFFFF', border: '1px solid #E5E3DC', borderRadius: 16, padding: compact ? '18px 20px' : '24px 26px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div style={{ width: 32, height: 32, borderRadius: 8, background: '#EEEEFF', color: '#5B5CE2', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <Sparkles size={16} />
+      <div
+        className="lg-card"
+        style={{
+          background: 'linear-gradient(160deg, rgba(26, 38, 55, 0.94) 0%, rgba(13, 20, 33, 0.96) 100%)',
+          border: '1px solid rgba(148, 163, 184, 0.16)',
+          borderRadius: 18,
+          padding: compact ? '18px 20px' : '24px 26px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 14,
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div style={{ width: 36, height: 36, borderRadius: 10, background: 'rgba(119, 117, 255, 0.15)', border: '1px solid rgba(119, 117, 255, 0.32)', color: '#E6CB97', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <Sparkles size={17} />
           </div>
           <div>
-            <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#5B5CE2', fontFamily: 'Inter, sans-serif', display: 'block' }}>Personal Wellbeing</span>
-            <h3 style={{ fontFamily: 'DM Serif Display, serif', fontSize: compact ? 16 : 18, color: '#17181C', margin: 0 }}>No Emotional Patterns Yet</h3>
+            <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#E6CB97', fontFamily: 'var(--font-mono)', display: 'block' }}>
+              PERSONAL WELLBEING
+            </span>
+            <h3 style={{ fontFamily: 'var(--font-display)', fontSize: compact ? 17 : 19, fontWeight: 700, color: '#FBF7ED', margin: 0 }}>
+              No Emotional Patterns Yet
+            </h3>
           </div>
         </div>
-        <p style={{ fontSize: 13, color: '#5C5E66', lineHeight: 1.6, margin: 0 }}>Add a few memories, photos, or journal entries to start building your personal emotional insights.</p>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, paddingTop: 6, borderTop: '1px solid #F2F0E9', color: '#9A9C9F', fontSize: 10 }}>
-          <ShieldAlert size={12} style={{ color: '#9A9C9F', flexShrink: 0 }} />
+        <p style={{ fontSize: 14, color: '#D8CBB2', lineHeight: 1.65, margin: 0 }}>
+          Add a few memories, photos, or journal entries to start building your personal emotional insights.
+        </p>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, paddingTop: 8, borderTop: '1px solid rgba(148, 163, 184, 0.12)', color: '#B5A38C', fontSize: 11 }}>
+          <ShieldAlert size={13} style={{ color: '#B5A38C', flexShrink: 0 }} />
           <span>These insights are AI-generated emotional signals, not medical or psychological diagnoses.</span>
         </div>
       </div>
@@ -122,122 +164,145 @@ export default function EmotionalWellbeingCard({ compact = false }: EmotionalWel
 
   const getSentimentBadge = (sent: string) => {
     switch (sent.toLowerCase()) {
-      case 'positive': return { label: 'Positive', color: '#2E8B72', bg: '#E3F4EF', icon: Smile };
-      case 'negative': return { label: 'Negative', color: '#E8808F', bg: '#FCEEF0', icon: Frown };
-      default:         return { label: 'Neutral',  color: '#5B5CE2', bg: '#EEEEFF', icon: Meh  };
+      case 'positive': return { label: 'Positive', color: '#9DBFA9', bg: 'rgba(33, 214, 176, 0.14)', border: 'rgba(33, 214, 176, 0.34)', icon: Smile };
+      case 'negative': return { label: 'Negative', color: '#E3B7A0', bg: 'rgba(251, 113, 133, 0.14)', border: 'rgba(251, 113, 133, 0.34)', icon: Frown };
+      default:         return { label: 'Neutral',  color: '#C4A068', bg: 'rgba(54, 200, 244, 0.14)', border: 'rgba(54, 200, 244, 0.34)', icon: Meh  };
     }
   };
 
   const mainBadge = getSentimentBadge(data.overall_sentiment);
-  const MainIcon = mainBadge.icon;
   const TrendIcon = data.trend === 'improving' ? TrendingUp : data.trend === 'declining' ? TrendingDown : Minus;
-  const trendColor = data.trend === 'improving' ? '#2E8B72' : data.trend === 'declining' ? '#E8808F' : '#5B5CE2';
+  const trendColor = data.trend === 'improving' ? '#9DBFA9' : data.trend === 'declining' ? '#E3B7A0' : '#C4A068';
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-      style={{ background: '#FFFFFF', border: '1px solid #E5E3DC', borderRadius: 16, padding: compact ? '16px 20px' : '22px 24px', display: 'flex', flexDirection: 'column', gap: 18, position: 'relative', overflow: 'hidden' }}
+      className="lg-card"
+      style={{
+        background: 'linear-gradient(160deg, rgba(26, 38, 55, 0.94) 0%, rgba(13, 20, 33, 0.96) 100%)',
+        border: '1px solid rgba(148, 163, 184, 0.18)',
+        borderRadius: 18,
+        padding: compact ? '18px 20px' : '24px 26px',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 18,
+        position: 'relative',
+        overflow: 'hidden',
+      }}
     >
-      {/* Ambient gradient */}
-      <div style={{ position: 'absolute', top: -60, right: -60, width: 200, height: 200, background: 'radial-gradient(circle, rgba(91,92,226,0.06) 0%, transparent 70%)', pointerEvents: 'none' }} />
-
       {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div style={{ width: 32, height: 32, borderRadius: 8, background: '#EEEEFF', color: '#5B5CE2', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            <HeartPulse size={16} />
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div style={{ width: 38, height: 38, borderRadius: 11, background: 'rgba(54, 200, 244, 0.14)', border: '1px solid rgba(54, 200, 244, 0.32)', color: '#C4A068', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <HeartPulse size={18} />
           </div>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#5B5CE2', fontFamily: 'Inter, sans-serif' }}>AI Emotional Insights</span>
-              <span style={{ fontSize: 9, padding: '1px 6px', background: '#F8F7F4', border: '1px solid #E5E3DC', borderRadius: 4, color: '#6B6D73', fontFamily: 'JetBrains Mono, monospace' }}>LifeSphere AI</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#C4A068', fontFamily: 'var(--font-mono)' }}>
+                AI EMOTIONAL INSIGHTS
+              </span>
+              <span style={{ fontSize: 10, padding: '2px 7px', background: '#0C0705', border: '1px solid rgba(148, 163, 184, 0.2)', borderRadius: 6, color: '#D8CBB2', fontFamily: 'var(--font-mono)' }}>
+                LifeSphere AI
+              </span>
             </div>
-            <h3 style={{ fontFamily: 'DM Serif Display, serif', fontSize: compact ? 15 : 17, color: '#17181C', margin: 0, lineHeight: 1.2 }}>Emotional Wellbeing &amp; Mood Trends</h3>
+            <h3 style={{ fontFamily: 'var(--font-display)', fontSize: compact ? 16 : 19, fontWeight: 700, color: '#FBF7ED', margin: '2px 0 0 0', lineHeight: 1.25 }}>
+              Emotional Wellbeing &amp; Mood Trends
+            </h3>
           </div>
         </div>
         {/* Trend Pill */}
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '4px 10px', borderRadius: 999, background: `${trendColor}15`, color: trendColor, fontSize: 11, fontWeight: 600, fontFamily: 'Inter, sans-serif', flexShrink: 0 }}>
-          <TrendIcon size={12} />
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '5px 12px', borderRadius: 999, background: 'rgba(54, 200, 244, 0.12)', border: `1px solid ${trendColor}50`, color: trendColor, fontSize: 11.5, fontWeight: 700, fontFamily: 'var(--font-mono)', flexShrink: 0 }}>
+          <TrendIcon size={13} />
           <span>Trend: {data.trend ? data.trend.charAt(0).toUpperCase() + data.trend.slice(1) : 'Stable'}</span>
         </div>
       </div>
 
       {/* Mini chart */}
       {!compact && data.recent_signals && data.recent_signals.length >= 2 && (
-        <div style={{ background: '#F8F7F4', border: '1px solid #E5E3DC', borderRadius: 10, padding: '10px 14px' }}>
-          <span style={{ fontSize: 9, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#9A9C9F', display: 'block', marginBottom: 6 }}>Emotional Signal Timeline</span>
+        <div style={{ background: '#0C0705', border: '1px solid rgba(148, 163, 184, 0.16)', borderRadius: 12, padding: '12px 16px' }}>
+          <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#B5A38C', fontFamily: 'var(--font-mono)', display: 'block', marginBottom: 8 }}>
+            EMOTIONAL SIGNAL TIMELINE
+          </span>
           <SentimentMiniChart signals={data.recent_signals} />
-          <div style={{ display: 'flex', gap: 12, marginTop: 4, fontSize: 9, fontFamily: 'Inter, sans-serif', color: '#9A9C9F' }}>
-            <span style={{ display: 'flex', alignItems: 'center', gap: 3 }}><span style={{ width: 5, height: 5, borderRadius: '50%', background: '#2E8B72', display: 'inline-block' }} /> Positive</span>
-            <span style={{ display: 'flex', alignItems: 'center', gap: 3 }}><span style={{ width: 5, height: 5, borderRadius: '50%', background: '#5B5CE2', display: 'inline-block' }} /> Neutral</span>
-            <span style={{ display: 'flex', alignItems: 'center', gap: 3 }}><span style={{ width: 5, height: 5, borderRadius: '50%', background: '#E8808F', display: 'inline-block' }} /> Negative</span>
+          <div style={{ display: 'flex', gap: 14, marginTop: 6, fontSize: 10.5, fontFamily: 'Inter, sans-serif', color: '#D8CBB2' }}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}><span style={{ width: 6, height: 6, borderRadius: '50%', background: '#9DBFA9', display: 'inline-block' }} /> Positive</span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}><span style={{ width: 6, height: 6, borderRadius: '50%', background: '#C4A068', display: 'inline-block' }} /> Neutral</span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}><span style={{ width: 6, height: 6, borderRadius: '50%', background: '#E3B7A0', display: 'inline-block' }} /> Negative</span>
           </div>
         </div>
       )}
 
       {/* Key Metrics Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 10 }}>
-        <div style={{ padding: '12px 14px', background: mainBadge.bg, borderRadius: 10, border: `1px solid ${mainBadge.color}30` }}>
-          <span style={{ fontSize: 9, color: '#5C5E66', textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 600, display: 'block', marginBottom: 5 }}>Overall Signal</span>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            {/* Animated ping signal dot */}
-            <span style={{ position: 'relative', display: 'inline-flex', width: 8, height: 8, flexShrink: 0 }}>
-              <span style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: mainBadge.color, opacity: 0.4, animation: 'signalPing 2s cubic-bezier(0,0,0.2,1) infinite' }} />
-              <span style={{ position: 'relative', width: 8, height: 8, borderRadius: '50%', background: mainBadge.color, display: 'inline-block' }} />
-            </span>
-            <span style={{ fontSize: 13, fontWeight: 700, color: mainBadge.color, fontFamily: 'Inter, sans-serif' }}>{mainBadge.label}</span>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 10 }}>
+        <div style={{ padding: '12px 14px', background: mainBadge.bg, borderRadius: 12, border: `1px solid ${mainBadge.border}` }}>
+          <span style={{ fontSize: 10, color: '#B5A38C', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 700, fontFamily: 'var(--font-mono)', display: 'block', marginBottom: 5 }}>
+            Overall Signal
+          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+            <span style={{ width: 8, height: 8, borderRadius: '50%', background: mainBadge.color, display: 'inline-block', boxShadow: `0 0 10px ${mainBadge.color}` }} />
+            <span style={{ fontSize: 14, fontWeight: 700, color: mainBadge.color }}>{mainBadge.label}</span>
           </div>
         </div>
 
-        <div style={{ padding: '12px 14px', background: '#F8F7F4', borderRadius: 10, border: '1px solid #E5E3DC' }}>
-          <span style={{ fontSize: 9, color: '#5C5E66', textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 600, display: 'block', marginBottom: 5 }}>Primary Emotion</span>
-          <span style={{ fontSize: 13, fontWeight: 700, color: '#17181C', textTransform: 'capitalize', fontFamily: 'Inter, sans-serif' }}>{data.primary_emotion || 'Calm'}</span>
+        <div style={{ padding: '12px 14px', background: '#0C0705', borderRadius: 12, border: '1px solid rgba(148, 163, 184, 0.16)' }}>
+          <span style={{ fontSize: 10, color: '#B5A38C', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 700, fontFamily: 'var(--font-mono)', display: 'block', marginBottom: 5 }}>
+            Primary Emotion
+          </span>
+          <span style={{ fontSize: 14, fontWeight: 700, color: '#FBF7ED', textTransform: 'capitalize' }}>
+            {data.primary_emotion || 'Calm'}
+          </span>
         </div>
 
-        <div style={{ padding: '12px 14px', background: '#F8F7F4', borderRadius: 10, border: '1px solid #E5E3DC' }}>
-          <span style={{ fontSize: 9, color: '#5C5E66', textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 600, display: 'block', marginBottom: 5 }}>Wellbeing Signal</span>
+        <div style={{ padding: '12px 14px', background: '#0C0705', borderRadius: 12, border: '1px solid rgba(148, 163, 184, 0.16)' }}>
+          <span style={{ fontSize: 10, color: '#B5A38C', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 700, fontFamily: 'var(--font-mono)', display: 'block', marginBottom: 5 }}>
+            Wellbeing Signal
+          </span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <Activity size={13} style={{ color: data.wellbeing_signal === 'elevated' ? '#E8808F' : '#2E8B72' }} />
-            <span style={{ fontSize: 13, fontWeight: 700, color: '#17181C', textTransform: 'capitalize', fontFamily: 'Inter, sans-serif' }}>{data.wellbeing_signal}</span>
+            <Activity size={14} style={{ color: data.wellbeing_signal === 'elevated' ? '#E3B7A0' : '#9DBFA9' }} />
+            <span style={{ fontSize: 14, fontWeight: 700, color: '#FBF7ED', textTransform: 'capitalize' }}>
+              {data.wellbeing_signal}
+            </span>
           </div>
         </div>
       </div>
 
       {/* Distribution Bar */}
       <div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6, fontSize: 11, fontWeight: 600, color: '#5C5E66' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6, fontSize: 12, fontWeight: 600, color: '#D8CBB2' }}>
           <span>Sentiment Distribution</span>
-          <span style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 10, color: '#9A9C9F' }}>
+          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: '#B5A38C' }}>
             {data.recent_distribution?.positive || 0} · {data.recent_distribution?.neutral || 0} · {data.recent_distribution?.negative || 0}
           </span>
         </div>
-        <div style={{ height: 6, borderRadius: 4, background: '#E5E3DC', display: 'flex', overflow: 'hidden' }}>
-          <div style={{ width: `${posPct}%`, background: '#2E8B72', transition: 'width 0.6s cubic-bezier(0.16,1,0.3,1)' }} />
-          <div style={{ width: `${neuPct}%`, background: '#5B5CE2', transition: 'width 0.6s cubic-bezier(0.16,1,0.3,1)', transitionDelay: '0.1s' }} />
-          <div style={{ width: `${negPct}%`, background: '#E8808F', transition: 'width 0.6s cubic-bezier(0.16,1,0.3,1)', transitionDelay: '0.2s' }} />
+        <div style={{ height: 8, borderRadius: 999, background: '#0C0705', display: 'flex', overflow: 'hidden', border: '1px solid rgba(148, 163, 184, 0.16)' }}>
+          <div style={{ width: `${posPct}%`, background: '#9DBFA9', transition: 'width 0.6s cubic-bezier(0.16,1,0.3,1)' }} />
+          <div style={{ width: `${neuPct}%`, background: '#C4A068', transition: 'width 0.6s cubic-bezier(0.16,1,0.3,1)', transitionDelay: '0.1s' }} />
+          <div style={{ width: `${negPct}%`, background: '#E3B7A0', transition: 'width 0.6s cubic-bezier(0.16,1,0.3,1)', transitionDelay: '0.2s' }} />
         </div>
-        <div style={{ display: 'flex', gap: 12, marginTop: 5, fontSize: 10, color: '#6B6D73', fontFamily: 'Inter, sans-serif' }}>
-          <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><span style={{ width: 6, height: 6, borderRadius: '50%', background: '#2E8B72' }} /> Positive ({posPct}%)</span>
-          <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><span style={{ width: 6, height: 6, borderRadius: '50%', background: '#5B5CE2' }} /> Neutral ({neuPct}%)</span>
-          <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><span style={{ width: 6, height: 6, borderRadius: '50%', background: '#E8808F' }} /> Negative ({negPct}%)</span>
+        <div style={{ display: 'flex', gap: 14, marginTop: 6, fontSize: 11, color: '#D8CBB2' }}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}><span style={{ width: 6, height: 6, borderRadius: '50%', background: '#9DBFA9' }} /> Positive ({posPct}%)</span>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}><span style={{ width: 6, height: 6, borderRadius: '50%', background: '#C4A068' }} /> Neutral ({neuPct}%)</span>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}><span style={{ width: 6, height: 6, borderRadius: '50%', background: '#E3B7A0' }} /> Negative ({negPct}%)</span>
         </div>
       </div>
 
       {/* AI Insight */}
       {data.recent_insight && (
-        <div style={{ background: '#F8F7F4', border: '1px solid #E5E3DC', borderRadius: 10, padding: '12px 14px', display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-          <Sparkles size={14} style={{ color: '#5B5CE2', marginTop: 2, flexShrink: 0 }} />
-          <p style={{ fontSize: 12, color: '#17181C', lineHeight: 1.65, margin: 0 }}>{data.recent_insight}</p>
+        <div style={{ background: '#0C0705', border: '1px solid rgba(54, 200, 244, 0.25)', borderRadius: 12, padding: '12px 14px', display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+          <Sparkles size={15} style={{ color: '#C4A068', marginTop: 2, flexShrink: 0 }} />
+          <p style={{ fontSize: 13.5, color: '#FBF7ED', lineHeight: 1.65, margin: 0 }}>{data.recent_insight}</p>
         </div>
       )}
 
       {/* Recent Signal Timeline */}
       {!compact && data.recent_signals && data.recent_signals.length > 0 && (
         <div>
-          <span style={{ fontSize: 9, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#6B6D73', display: 'block', marginBottom: 8, fontFamily: 'Inter, sans-serif' }}>Recent Emotional Timeline</span>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#B5A38C', display: 'block', marginBottom: 8, fontFamily: 'var(--font-mono)' }}>
+            RECENT EMOTIONAL TIMELINE
+          </span>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {data.recent_signals.slice(0, 3).map((sig, idx) => {
               const badge = getSentimentBadge(sig.sentiment);
               const BadgeIcon = badge.icon;
@@ -247,17 +312,19 @@ export default function EmotionalWellbeingCard({ compact = false }: EmotionalWel
                   initial={{ opacity: 0, x: -8 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: idx * 0.07, duration: 0.3 }}
-                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 12px', background: '#FAFAF8', border: '1px solid #F0EEE8', borderRadius: 8, gap: 12 }}
+                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px', background: '#0C0705', border: '1px solid rgba(148, 163, 184, 0.14)', borderRadius: 10, gap: 12 }}
                 >
                   <div style={{ minWidth: 0, flex: 1 }}>
-                    <p style={{ fontSize: 11, color: '#17181C', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <p style={{ fontSize: 13, color: '#FBF7ED', fontWeight: 600, margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       &ldquo;{sig.snippet || sig.source_title}&rdquo;
                     </p>
-                    <span style={{ fontSize: 9, color: '#9A9C9F', fontFamily: 'JetBrains Mono, monospace' }}>{sig.date} · {sig.source_title} · {sig.emotion}</span>
+                    <span style={{ fontSize: 10.5, color: '#B5A38C', fontFamily: 'var(--font-mono)' }}>
+                      {sig.date} · {sig.source_title} · {sig.emotion}
+                    </span>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0, padding: '3px 8px', borderRadius: 5, background: badge.bg }}>
-                    <BadgeIcon size={10} style={{ color: badge.color }} />
-                    <span style={{ fontSize: 10, fontWeight: 600, color: badge.color }}>{badge.label}</span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0, padding: '4px 10px', borderRadius: 6, background: badge.bg, border: `1px solid ${badge.border}` }}>
+                    <BadgeIcon size={11} style={{ color: badge.color }} />
+                    <span style={{ fontSize: 11, fontWeight: 700, color: badge.color }}>{badge.label}</span>
                   </div>
                 </motion.div>
               );
@@ -267,8 +334,8 @@ export default function EmotionalWellbeingCard({ compact = false }: EmotionalWel
       )}
 
       {/* Disclaimer */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, paddingTop: 4, borderTop: '1px solid #F2F0E9', color: '#9A9C9F', fontSize: 10 }}>
-        <ShieldAlert size={12} style={{ color: '#9A9C9F', flexShrink: 0 }} />
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, paddingTop: 6, borderTop: '1px solid rgba(148, 163, 184, 0.12)', color: '#B5A38C', fontSize: 11 }}>
+        <ShieldAlert size={13} style={{ color: '#B5A38C', flexShrink: 0 }} />
         <span>These insights are AI-generated emotional signals, not medical or psychological diagnoses.</span>
       </div>
     </motion.div>

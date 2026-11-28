@@ -2,18 +2,17 @@
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
 
-type Theme = 'dark'; // Lifesphere is locked to dark mode by design
+type Theme = 'light'; // Life Atlas uses Warm Canvas (#F3F1E8) as primary surface
 
-const ThemeContext = createContext<{ theme: Theme }>({ theme: 'dark' });
+const ThemeContext = createContext<{ theme: Theme }>({ theme: 'light' });
 
 export default function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme] = useState<Theme>('dark');
+  const [theme] = useState<Theme>('light');
 
   useEffect(() => {
-    // Inject global theme tags and variables into Document body
     const root = window.document.documentElement;
-    root.classList.add('dark');
-    root.style.colorScheme = 'dark';
+    root.classList.remove('dark');
+    root.style.colorScheme = 'light';
   }, []);
 
   return (

@@ -9,12 +9,12 @@ export default function NotificationCenter() {
   const { notifications, removeNotification } = useNotificationStore();
 
   const icons = {
-    success: <CheckCircle2 size={16} className="text-emerald-400" />,
-    warning: <AlertTriangle size={16} className="text-amber-400" />,
-    error: <AlertCircle size={16} className="text-rose-400" />,
-    reminder: <Bell size={16} className="text-indigo-400" />,
-    thinking: <RefreshCw size={16} className="text-[#5B5CE2] animate-spin" />,
-    progress: <RefreshCw size={16} className="text-[#5B5CE2] animate-spin" />,
+    success: <CheckCircle2 size={16} style={{ color: '#9DBFA9' }} />,
+    warning: <AlertTriangle size={16} style={{ color: '#E6CB97' }} />,
+    error: <AlertCircle size={16} style={{ color: '#E3B7A0' }} />,
+    reminder: <Bell size={16} style={{ color: '#C4A068' }} />,
+    thinking: <RefreshCw size={16} style={{ color: '#C4A068' }} className="animate-spin" />,
+    progress: <RefreshCw size={16} style={{ color: '#C4A068' }} className="animate-spin" />,
   };
 
   return (
@@ -26,18 +26,31 @@ export default function NotificationCenter() {
             initial={{ opacity: 0, y: -10, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -10, scale: 0.95 }}
-            className="bg-[#FFFFFF] border border-[#E5E3DC] rounded-2xl p-4 flex items-start space-x-3 pointer-events-auto shadow-lg relative overflow-hidden"
+            style={{
+              background: 'linear-gradient(160deg, #241912 0%, #18100B 100%)',
+              border: '1px solid rgba(196, 160, 104, 0.34)',
+              borderRadius: 12,
+              padding: '14px 16px',
+              display: 'flex',
+              alignItems: 'flex-start',
+              gap: 12,
+              pointerEvents: 'auto',
+              boxShadow: '0 20px 50px rgba(12, 7, 5, 0.65)',
+              position: 'relative',
+              overflow: 'hidden',
+              color: '#FBF7ED',
+            }}
           >
-            <div className="mt-0.5">{icons[n.type]}</div>
+            <div style={{ marginTop: 2 }}>{icons[n.type]}</div>
             
-            <div className="flex-1">
-              <div className="text-xs font-semibold text-[#17181C]">{n.title}</div>
-              <div className="text-xs text-[#6B6D73] mt-0.5 leading-relaxed">{n.message}</div>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 13, fontWeight: 700, color: '#FBF7ED' }}>{n.title}</div>
+              <div style={{ fontSize: 12, color: '#D8CBB2', marginTop: 3, lineHeight: 1.55 }}>{n.message}</div>
               
               {n.type === 'progress' && n.progress !== undefined && (
-                <div className="mt-2.5 w-full bg-[#F0EFEA] h-1 rounded-full overflow-hidden relative">
+                <div style={{ marginTop: 10, width: '100%', background: '#0C0705', height: 5, borderRadius: 999, overflow: 'hidden', position: 'relative' }}>
                   <motion.div
-                    className="absolute top-0 left-0 bg-[#5B5CE2] h-full"
+                    style={{ position: 'absolute', top: 0, left: 0, background: 'linear-gradient(90deg, #9C7A47, #C4A068)', height: '100%' }}
                     initial={{ width: 0 }}
                     animate={{ width: `${n.progress}%` }}
                   />
@@ -47,7 +60,7 @@ export default function NotificationCenter() {
 
             <button
               onClick={() => removeNotification(n.id)}
-              className="text-[#9A9C9F] hover:text-[#17181C] transition-colors p-1"
+              style={{ color: '#D8CBB2', background: 'none', border: 'none', cursor: 'pointer', padding: 4 }}
             >
               <X size={14} />
             </button>

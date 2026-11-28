@@ -4,215 +4,702 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  Home, Sparkles, Image as ImageIcon, FileText,
-  Calendar, CreditCard, TrendingUp, Network,
-  Search, Plus, User, Users
+  Home,
+  Cpu,
+  Zap,
+  Compass,
+  FileText,
+  Sparkles,
+  Image as ImageIcon,
+  Calendar,
+  CreditCard,
+  Users,
+  Network,
+  Bot,
+  Settings,
+  Search,
+  Plus,
+  PanelLeftClose,
+  PanelLeftOpen,
+  X,
+  CheckCircle2,
+  BookOpen,
+  PiggyBank,
+  TrendingUp,
+  Target,
+  Package,
+  QrCode,
+  MapPin,
+  Warehouse,
+  Sliders,
+  Info,
+  Receipt,
+  MessageSquare,
+  Repeat,
 } from 'lucide-react';
 import { useSearchStore } from '@/store/useSearchStore';
 import { useOrbitStore } from '@/store/useOrbitStore';
 import AddActionSheet from '../common/AddActionSheet';
 
-const NAV = [
-  { label: 'Home',          href: '/dashboard',     icon: Home },
-  { label: 'Memories',      href: '/timeline',      icon: Sparkles },
-  { label: 'Photos',        href: '/photos',        icon: ImageIcon },
-  { label: 'Documents',     href: '/documents',     icon: FileText },
-  { label: 'Upcoming',      href: '/upcoming',      icon: Calendar },
-  { label: 'Subscriptions', href: '/subscriptions', icon: CreditCard },
-  { label: 'Circles',       href: '/circles',       icon: Users },
-  { label: 'Insights',      href: '/analytics',     icon: TrendingUp },
-  { label: 'Memory Map',    href: '/graph',         icon: Network },
+interface SidebarProps {
+  isCollapsed?: boolean;
+  onToggleCollapse?: () => void;
+  isMobileDrawerOpen?: boolean;
+  onCloseMobileDrawer?: () => void;
+}
+
+type NavGroupKey =
+  | 'ECOSYSTEM'
+  | 'PERSONAL'
+  | 'GRIDMIND'
+  | 'SAFE_TO_SAVE'
+  | 'SPACE'
+  | 'CONNECT';
+
+interface NavItem {
+  label: string;
+  href: string;
+  icon: React.ComponentType<{ size?: number; style?: React.CSSProperties }>;
+  group: NavGroupKey;
+  accent: string;
+}
+
+const NAV_GROUPS: Array<{
+  key: NavGroupKey;
+  title: string;
+  accent: string;
+  dotColor: string;
+}> = [
+  {
+    key: 'ECOSYSTEM',
+    title: 'Life Atlas Core',
+    accent: '#C4A068',
+    dotColor: '#C4A068',
+  },
+  {
+    key: 'PERSONAL',
+    title: 'Personal Intelligence',
+    accent: '#E6CB97',
+    dotColor: '#C4A068',
+  },
+  {
+    key: 'GRIDMIND',
+    title: 'GRIDMIND • Energy',
+    accent: '#9DBFA9',
+    dotColor: '#9DBFA9',
+  },
+  {
+    key: 'SAFE_TO_SAVE',
+    title: 'Safe-to-Save • Finance',
+    accent: '#C4A068',
+    dotColor: '#C4A068',
+  },
+  {
+    key: 'SPACE',
+    title: 'Space & ReHome',
+    accent: '#D9A27A',
+    dotColor: '#D9A27A',
+  },
+  {
+    key: 'CONNECT',
+    title: 'LifeSphere Connect',
+    accent: '#9DBFA9',
+    dotColor: '#C4A068',
+  },
 ];
 
-export default function Sidebar() {
+const PRIMARY_NAV: NavItem[] = [
+  // Ecosystem Core
+  { label: 'Overview',                href: '/dashboard',              icon: Home,          group: 'ECOSYSTEM',    accent: '#C4A068' },
+  { label: 'Adaptive Household Twin', href: '/twin',                   icon: Cpu,           group: 'ECOSYSTEM',    accent: '#C4A068' },
+  { label: 'Orbit AI',                href: '/chat',                   icon: Bot,           group: 'ECOSYSTEM',    accent: '#C4A068' },
+
+  // Module 1: Personal Intelligence
+  { label: 'Documents',               href: '/documents',              icon: FileText,      group: 'PERSONAL',     accent: '#C4A068' },
+  { label: 'Memory Book',             href: '/journal',                icon: BookOpen,      group: 'PERSONAL',     accent: '#C4A068' },
+  { label: 'Memories',                href: '/timeline#memories',      icon: Sparkles,      group: 'PERSONAL',     accent: '#C4A068' },
+  { label: 'LifeStream',              href: '/timeline',               icon: Compass,       group: 'PERSONAL',     accent: '#C4A068' },
+  { label: 'Photos',                  href: '/photos',                 icon: ImageIcon,     group: 'PERSONAL',     accent: '#C4A068' },
+  { label: 'Expenses',                href: '/timeline#expenses',      icon: Receipt,       group: 'PERSONAL',     accent: '#C4A068' },
+  { label: 'Subscriptions',           href: '/subscriptions',          icon: CreditCard,    group: 'PERSONAL',     accent: '#C4A068' },
+  { label: 'Reminders',               href: '/upcoming',               icon: Calendar,      group: 'PERSONAL',     accent: '#C4A068' },
+  { label: 'Circles',                 href: '/circles',                icon: Users,         group: 'PERSONAL',     accent: '#C4A068' },
+  { label: 'Memory Graph',            href: '/graph',                  icon: Network,       group: 'PERSONAL',     accent: '#C4A068' },
+
+  // Module 2: GRIDMIND — Energy Intelligence
+  { label: 'Energy Dashboard',        href: '/analytics',              icon: Zap,           group: 'GRIDMIND',     accent: '#9DBFA9' },
+  { label: 'Appliances',              href: '/twin#appliances',        icon: Sliders,       group: 'GRIDMIND',     accent: '#9DBFA9' },
+  { label: 'Energy Predictions',      href: '/analytics#predictions',  icon: TrendingUp,    group: 'GRIDMIND',     accent: '#9DBFA9' },
+
+  // Module 3: Safe-to-Save — Financial Intelligence
+  { label: 'Household Budget',        href: '/safe-to-save',           icon: PiggyBank,     group: 'SAFE_TO_SAVE', accent: '#E6CB97' },
+  { label: 'Savings Goals',           href: '/safe-to-save#goals',     icon: Target,        group: 'SAFE_TO_SAVE', accent: '#E6CB97' },
+  { label: 'Financial Forecast',      href: '/safe-to-save#forecast',  icon: TrendingUp,    group: 'SAFE_TO_SAVE', accent: '#E6CB97' },
+
+  // Module 4 & Module 7: Space Intelligence + ReHome Marketplace
+  { label: 'My Belongings',           href: '/space',                  icon: Package,       group: 'SPACE',        accent: '#D9A27A' },
+  { label: 'Storage Boxes',           href: '/space#boxes',            icon: QrCode,        group: 'SPACE',        accent: '#D9A27A' },
+  { label: 'Room Mapping',            href: '/space#rooms',            icon: MapPin,        group: 'SPACE',        accent: '#D9A27A' },
+  { label: 'External Storage',        href: '/space#external',         icon: Warehouse,     group: 'SPACE',        accent: '#D9A27A' },
+  { label: 'ReHome Marketplace',      href: '/rehome',                 icon: Repeat,        group: 'SPACE',        accent: '#D9A27A' },
+
+  // Module 5 & Module 6: LifeSphere Connect + FaceMatch Memories
+  { label: 'Connect & Circles Chat',  href: '/connect',                icon: MessageSquare, group: 'CONNECT',      accent: '#9DBFA9' },
+  { label: 'FaceMatch Memories',      href: '/connect#facematch',      icon: Sparkles,      group: 'CONNECT',      accent: '#9DBFA9' },
+];
+
+export default function Sidebar({
+  isCollapsed = false,
+  onToggleCollapse,
+  isMobileDrawerOpen = false,
+  onCloseMobileDrawer,
+}: SidebarProps) {
   const pathname = usePathname();
   const { openSearch } = useSearchStore();
   const { setIsOpen: setOrbitOpen } = useOrbitStore();
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [defaultTariff, setDefaultTariff] = useState('bescom_domestic_2026');
+  const [climateZone, setClimateZone] = useState('Bengaluru • Moderate Savanna');
 
-  const isActive = (href: string) =>
-    pathname === href || (href !== '/dashboard' && pathname.startsWith(href));
+  const isActive = (href: string) => {
+    if (href.includes('#')) return false;
+    return pathname === href || (href !== '/dashboard' && pathname.startsWith(href));
+  };
+
+  const renderNavItem = (item: NavItem, mobile = false) => {
+    const Icon = item.icon;
+    const active = isActive(item.href);
+    const collapsed = !mobile && isCollapsed;
+
+    return (
+      <Link
+        key={`${item.group}-${item.label}`}
+        href={item.href}
+        onClick={() => {
+          if (mobile && onCloseMobileDrawer) onCloseMobileDrawer();
+        }}
+        title={collapsed ? item.label : undefined}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: collapsed ? 'center' : 'flex-start',
+          gap: 10,
+          padding: collapsed ? '9px 0' : '7.5px 11px',
+          borderRadius: 4,
+          background: active ? 'rgba(196, 160, 104, 0.16)' : 'transparent',
+          color: active ? '#F5EAD6' : '#C8B79F',
+          fontFamily: 'var(--font-sans)',
+          fontSize: 13,
+          fontWeight: active ? 700 : 500,
+          textDecoration: 'none',
+          transition: 'all 0.16s ease',
+          borderLeft: active ? '3px solid #C4A068' : '3px solid transparent',
+        }}
+      >
+        <Icon
+          size={15}
+          style={{
+            color: active ? '#C4A068' : '#9C8A74',
+            flexShrink: 0,
+          }}
+        />
+        {!collapsed && (
+          <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            {item.label}
+          </span>
+        )}
+      </Link>
+    );
+  };
 
   return (
     <>
-      {/* ══ DESKTOP SIDEBAR (Strictly hidden on mobile via .ls-sidebar) ════ */}
-      <aside className="ls-sidebar">
-        <div style={{ padding: '24px 20px 16px' }}>
-          {/* Logo & Brand */}
-          <Link href="/dashboard" style={{ textDecoration: 'none', display: 'block', marginBottom: 20 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <div style={{ width: 28, height: 28, borderRadius: 8, background: 'linear-gradient(135deg, #17181C 0%, #2A2B33 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: '0 2px 8px rgba(23,24,28,0.18)' }}>
-                <span style={{ color: '#fff', fontFamily: 'DM Serif Display, serif', fontSize: 15, lineHeight: 1 }}>L</span>
+      {/* ══ 1. DESKTOP COLLAPSIBLE SIDEBAR ══════════════════════════════════ */}
+      <aside className={`ls-sidebar ${isCollapsed ? 'is-collapsed' : ''}`}>
+        <div style={{ padding: isCollapsed ? '18px 10px 12px' : '18px 16px 12px' }}>
+          {/* Brand Header + Collapse Button */}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: isCollapsed ? 'center' : 'space-between',
+              marginBottom: 14,
+            }}
+          >
+            <Link
+              href="/dashboard"
+              style={{
+                textDecoration: 'none',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 10,
+              }}
+            >
+              <div
+                style={{
+                  width: 34,
+                  height: 34,
+                  borderRadius: 6,
+                  background: '#2C1F16',
+                  border: '1px solid rgba(196, 160, 104, 0.45)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                }}
+              >
+                <span
+                  style={{
+                    color: '#C4A068',
+                    fontFamily: 'var(--font-display)',
+                    fontSize: 18,
+                    fontWeight: 700,
+                    lineHeight: 1,
+                  }}
+                >
+                  L
+                </span>
               </div>
-              <div>
-                <div style={{ fontFamily: 'DM Serif Display, serif', fontSize: 17, color: '#17181C', letterSpacing: '-0.01em', lineHeight: 1.1 }}>LifeSphere</div>
-                <div style={{ fontFamily: 'Inter, sans-serif', fontSize: 9, fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#9A9C9F', marginTop: 2 }}>Personal Life OS</div>
-              </div>
-            </div>
-          </Link>
+              {!isCollapsed && (
+                <div>
+                  <div
+                    style={{
+                      fontFamily: 'var(--font-display)',
+                      fontSize: 19,
+                      fontWeight: 700,
+                      color: '#F5EAD6',
+                      letterSpacing: '-0.01em',
+                      lineHeight: 1.05,
+                    }}
+                  >
+                    LifeSphere
+                  </div>
+                  <div
+                    style={{
+                      fontFamily: 'var(--font-mono)',
+                      fontSize: 8.5,
+                      fontWeight: 600,
+                      letterSpacing: '0.12em',
+                      textTransform: 'uppercase',
+                      color: '#9C8A74',
+                      marginTop: 2,
+                    }}
+                  >
+                    PERSONAL ARCHIVE
+                  </div>
+                </div>
+              )}
+            </Link>
 
-          {/* Compact + Add Action */}
+            {!isCollapsed && onToggleCollapse && (
+              <button
+                onClick={onToggleCollapse}
+                aria-label="Collapse sidebar"
+                style={{
+                  width: 28,
+                  height: 28,
+                  borderRadius: 4,
+                  background: 'rgba(255, 245, 225, 0.08)',
+                  border: '1px solid rgba(196, 160, 104, 0.25)',
+                  color: '#DFD2BC',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                }}
+              >
+                <PanelLeftClose size={14} />
+              </button>
+            )}
+          </div>
+
+          {isCollapsed && onToggleCollapse && (
+            <button
+              onClick={onToggleCollapse}
+              aria-label="Expand sidebar"
+              style={{
+                width: '100%',
+                height: 32,
+                borderRadius: 8,
+                background: 'rgba(255,255,255,0.04)',
+                border: '1px solid rgba(255,255,255,0.08)',
+                color: '#A7B4C5',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+                marginBottom: 12,
+              }}
+            >
+              <PanelLeftOpen size={14} />
+            </button>
+          )}
+
+          {/* Quick Add Action */}
           <button
             onClick={() => setIsAddOpen(true)}
+            title="Add Record, Bill, Belonging, or Memory"
             style={{
               width: '100%',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               gap: 8,
-              padding: '9px 14px',
-              background: '#17181C',
-              color: '#FFFFFF',
-              border: 'none',
-              borderRadius: 10,
-              fontSize: 12,
-              fontWeight: 600,
+              padding: isCollapsed ? '9px 0' : '9px 12px',
+              background: '#C4A068',
+              color: '#18100B',
+              border: '1px solid rgba(255, 245, 225, 0.2)',
+              borderRadius: 5,
+              fontSize: 12.5,
+              fontWeight: 700,
               cursor: 'pointer',
-              marginBottom: 24,
-              fontFamily: 'Inter, sans-serif',
-              transition: 'background 0.15s ease',
+              marginBottom: 14,
+              fontFamily: 'var(--font-sans)',
+              boxShadow: '0 4px 14px rgba(0, 0, 0, 0.25)',
+              whiteSpace: 'nowrap',
             }}
-            onMouseEnter={e => (e.currentTarget.style.background = '#5B5CE2')}
-            onMouseLeave={e => (e.currentTarget.style.background = '#17181C')}
           >
-            <Plus size={14} />
-            <span>Add to LifeSphere</span>
+            <Plus size={15} />
+            {!isCollapsed && <span>Capture to LifeSphere</span>}
           </button>
 
-          {/* Navigation Links */}
-          <nav style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#9A9C9F', padding: '0 8px', marginBottom: 8, fontFamily: 'Inter, sans-serif' }}>
-              Navigation
-            </div>
-
-            {NAV.map(item => {
-              const Icon = item.icon;
-              const active = isActive(item.href);
+          {/* 4-Module + Adaptive Twin Navigation Architecture */}
+          <nav style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {NAV_GROUPS.map((group) => {
+              const items = PRIMARY_NAV.filter((n) => n.group === group.key);
               return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 10,
-                    padding: '7px 10px',
-                    borderRadius: 8,
-                    background: active ? 'linear-gradient(90deg, #EEEEFF 0%, #F5F5FF 100%)' : 'transparent',
-                    color: active ? '#17181C' : '#5C5E66',
-                    fontFamily: 'Inter, sans-serif',
-                    fontSize: 13,
-                    fontWeight: active ? 600 : 450,
-                    textDecoration: 'none',
-                    transition: 'all 0.15s ease',
-                    borderLeft: active ? '2px solid #5B5CE2' : '2px solid transparent',
-                    marginLeft: -2,
-                    paddingLeft: active ? 10 : 10,
-                  }}
-                  onMouseEnter={e => {
-                    if (!active) {
-                      e.currentTarget.style.background = '#F8F7F4';
-                      e.currentTarget.style.color = '#17181C';
-                    }
-                  }}
-                  onMouseLeave={e => {
-                    if (!active) {
-                      e.currentTarget.style.background = 'transparent';
-                      e.currentTarget.style.color = '#5C5E66';
-                    }
-                  }}
-                >
-                  <Icon size={14} style={{ color: active ? '#5B5CE2' : '#B0B2B8', flexShrink: 0, transition: 'color 0.15s ease' }} />
-                  <span>{item.label}</span>
-                </Link>
+                <div key={group.key} style={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                  {!isCollapsed && (
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 6,
+                        fontSize: 9.5,
+                        fontWeight: 700,
+                        letterSpacing: '0.11em',
+                        textTransform: 'uppercase',
+                        color: '#9C8A74',
+                        padding: '4px 10px 2px',
+                        fontFamily: 'var(--font-mono)',
+                      }}
+                    >
+                      <span
+                        style={{
+                          width: 5,
+                          height: 5,
+                          borderRadius: '50%',
+                          background: '#C4A068',
+                          flexShrink: 0,
+                        }}
+                      />
+                      <span>{group.title}</span>
+                    </div>
+                  )}
+                  {items.map((item) => renderNavItem(item))}
+                </div>
               );
             })}
           </nav>
         </div>
 
-        {/* Bottom Utility Bar */}
-        <div style={{ padding: '16px 20px', borderTop: '1px solid #E5E3DC', display: 'flex', flexDirection: 'column', gap: 6 }}>
+        {/* Bottom Utility Actions: Search, Orbit AI Co-Pilot, About, Settings */}
+        <div
+          style={{
+            padding: isCollapsed ? '12px 10px' : '12px 16px',
+            borderTop: '1px solid rgba(196, 160, 104, 0.18)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 5,
+          }}
+        >
           <button
             onClick={openSearch}
+            title="Global Search (⌘K)"
             style={{
               display: 'flex',
               alignItems: 'center',
-              justifyContent: 'space-between',
-              padding: '8px 10px',
-              background: '#F8F7F4',
-              border: '1px solid #E5E3DC',
-              borderRadius: 8,
+              justifyContent: isCollapsed ? 'center' : 'space-between',
+              padding: '7px 10px',
+              background: '#F3F1E8',
+              border: '1px solid rgba(21, 39, 32, 0.12)',
+              borderRadius: 9,
               fontSize: 12,
-              fontWeight: 500,
-              color: '#5C5E66',
+              fontWeight: 600,
+              color: '#26372E',
               cursor: 'pointer',
               width: '100%',
-              fontFamily: 'Inter, sans-serif',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Search size={13} style={{ color: '#9A9C9F' }} />
-              <span>Search</span>
+              <Search size={13} style={{ color: '#26372E' }} />
+              {!isCollapsed && <span>Global Search</span>}
             </div>
-            <kbd style={{ fontSize: 10, fontFamily: 'JetBrains Mono, monospace', background: '#FFFFFF', border: '1px solid #E5E3DC', borderRadius: 4, padding: '1px 5px', color: '#9A9C9F' }}>⌘K</kbd>
+            {!isCollapsed && (
+              <kbd
+                style={{
+                  fontSize: 9.5,
+                  fontFamily: 'var(--font-mono)',
+                  background: '#FFFFFF',
+                  border: '1px solid rgba(21, 39, 32, 0.14)',
+                  borderRadius: 4,
+                  padding: '1px 5px',
+                  color: '#6F5F4A',
+                }}
+              >
+                ⌘K
+              </kbd>
+            )}
           </button>
 
           <button
             onClick={() => setOrbitOpen(true)}
+            title="Open Orbit AI Co-Pilot"
             style={{
               display: 'flex',
               alignItems: 'center',
+              justifyContent: isCollapsed ? 'center' : 'flex-start',
               gap: 8,
-              padding: '8px 10px',
-              background: 'linear-gradient(90deg, #EEEEFF 0%, #F0F0FF 100%)',
-              border: '1px solid #D4D4FF',
-              borderRadius: 8,
+              padding: '7px 10px',
+              background: '#18100B',
+              border: '1px solid #18100B',
+              borderRadius: 9,
               fontSize: 12,
-              fontWeight: 600,
-              color: '#5B5CE2',
+              fontWeight: 700,
+              color: '#C4A068',
               cursor: 'pointer',
               width: '100%',
-              fontFamily: 'Inter, sans-serif',
-              textAlign: 'left',
-              transition: 'all 0.15s ease',
             }}
-            onMouseEnter={e => { e.currentTarget.style.background = '#5B5CE2'; e.currentTarget.style.color = '#FFFFFF'; e.currentTarget.style.borderColor = '#5B5CE2'; e.currentTarget.style.boxShadow = '0 4px 16px rgba(91,92,226,0.28)'; }}
-            onMouseLeave={e => { e.currentTarget.style.background = 'linear-gradient(90deg, #EEEEFF 0%, #F0F0FF 100%)'; e.currentTarget.style.color = '#5B5CE2'; e.currentTarget.style.borderColor = '#D4D4FF'; e.currentTarget.style.boxShadow = 'none'; }}
           >
             <Sparkles size={13} />
-            <span>Ask Orbit AI</span>
+            {!isCollapsed && <span>Orbit AI Co-Pilot</span>}
           </button>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+            <Link
+              href="/about"
+              title="About LifeSphere Platform"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: isCollapsed ? 'center' : 'flex-start',
+                gap: 7,
+                padding: '6px 10px',
+                borderRadius: 8,
+                fontSize: 11.5,
+                fontWeight: 600,
+                color: pathname === '/about' ? '#18100B' : '#6F5F4A',
+                textDecoration: 'none',
+                flex: 1,
+              }}
+            >
+              <Info size={13} />
+              {!isCollapsed && <span>About</span>}
+            </Link>
+
+            <button
+              onClick={() => setIsSettingsOpen(true)}
+              title="System & Tariff Settings"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: isCollapsed ? 'center' : 'flex-start',
+                gap: 7,
+                padding: '6px 10px',
+                background: 'transparent',
+                border: 'none',
+                borderRadius: 8,
+                fontSize: 11.5,
+                fontWeight: 600,
+                color: '#6F5F4A',
+                cursor: 'pointer',
+                flex: 1,
+              }}
+            >
+              <Settings size={13} />
+              {!isCollapsed && <span>Settings</span>}
+            </button>
+          </div>
         </div>
       </aside>
 
-      {/* ══ MOBILE BOTTOM DOCK (Strictly hidden on desktop via .ls-mobile-dock) ════ */}
-      <nav className="ls-mobile-dock">
+      {/* ══ 2. MOBILE SLIDE-OUT NAVIGATION DRAWER ═══════════════════════════ */}
+      {isMobileDrawerOpen && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 70,
+            display: 'flex',
+          }}
+        >
+          <div
+            onClick={onCloseMobileDrawer}
+            style={{
+              position: 'absolute',
+              inset: 0,
+              background: 'rgba(4, 7, 13, 0.72)',
+              backdropFilter: 'blur(6px)',
+            }}
+          />
+          <div
+            style={{
+              position: 'relative',
+              width: 280,
+              maxWidth: '84vw',
+              height: '100%',
+              background: '#FFFFFF',
+              color: '#26372E',
+              borderRight: '1px solid rgba(21, 39, 32, 0.12)',
+              padding: '20px 16px',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+              overflowY: 'auto',
+              zIndex: 1,
+            }}
+          >
+            <div>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  marginBottom: 16,
+                }}
+              >
+                <div>
+                  <div
+                    style={{
+                      fontFamily: 'var(--font-display)',
+                      fontSize: 19,
+                      fontWeight: 700,
+                      color: '#18100B',
+                    }}
+                  >
+                    LifeSphere
+                  </div>
+                  <div
+                    style={{
+                      fontFamily: 'var(--font-mono)',
+                      fontSize: 9,
+                      color: '#6F5F4A',
+                      letterSpacing: '0.08em',
+                      textTransform: 'uppercase',
+                    }}
+                  >
+                    LIFE ATLAS OS
+                  </div>
+                </div>
+                <button
+                  onClick={onCloseMobileDrawer}
+                  aria-label="Close navigation menu"
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    color: '#26372E',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {NAV_GROUPS.map((group) => (
+                  <div key={`mob-${group.key}`} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <div
+                      style={{
+                        fontSize: 9.5,
+                        fontWeight: 700,
+                        letterSpacing: '0.1em',
+                        textTransform: 'uppercase',
+                        color: '#6F5F4A',
+                        padding: '4px 10px 2px',
+                        fontFamily: 'var(--font-mono)',
+                      }}
+                    >
+                      {group.title}
+                    </div>
+                    {PRIMARY_NAV.filter((n) => n.group === group.key).map((item) =>
+                      renderNavItem(item, true)
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div style={{ paddingTop: 14, borderTop: '1px solid rgba(255,255,255,0.1)', display: 'flex', justifyContent: 'space-between' }}>
+              <Link
+                href="/about"
+                onClick={() => onCloseMobileDrawer && onCloseMobileDrawer()}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  padding: '8px 10px',
+                  color: '#A7B4C5',
+                  fontSize: 12.5,
+                  textDecoration: 'none',
+                }}
+              >
+                <Info size={14} />
+                <span>About</span>
+              </Link>
+              <button
+                onClick={() => {
+                  if (onCloseMobileDrawer) onCloseMobileDrawer();
+                  setIsSettingsOpen(true);
+                }}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  padding: '8px 10px',
+                  background: 'transparent',
+                  border: 'none',
+                  color: '#A7B4C5',
+                  fontSize: 12.5,
+                  cursor: 'pointer',
+                }}
+              >
+                <Settings size={14} />
+                <span>Settings</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ══ 3. MOBILE BOTTOM DOCK ═══════════════════════════════════════════ */}
+      <nav className="ls-mobile-dock" aria-label="Mobile quick navigation">
         {[
-          { href: '/dashboard', icon: Home, label: 'Home' },
-          { href: '/timeline', icon: Sparkles, label: 'Memories' },
-          null, // Centered floating Add button
-          { href: '/photos', icon: ImageIcon, label: 'Photos' },
-          { href: '/analytics', icon: User, label: 'You' },
-        ].map((item, i) => {
+          { href: '/dashboard', icon: Home, label: 'Overview' },
+          { href: '/analytics', icon: Zap, label: 'GRIDMIND' },
+          null,
+          { href: '/safe-to-save', icon: PiggyBank, label: 'Finance' },
+          { href: '/twin', icon: Cpu, label: 'Twin' },
+        ].map((item) => {
           if (!item) {
             return (
               <button
-                key="add-btn"
+                key="mobile-add-btn"
                 onClick={() => setIsAddOpen(true)}
-                aria-label="Add to LifeSphere"
+                aria-label="Capture to LifeSphere"
                 style={{
                   width: 46,
                   height: 46,
                   borderRadius: '50%',
-                  background: '#17181C',
-                  color: '#FFFFFF',
-                  border: '3px solid #F8F7F4',
+                  background: '#C4A068',
+                  color: '#18100B',
+                  border: '3px solid #18100B',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   cursor: 'pointer',
                   marginTop: -20,
-                  boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+                  boxShadow: '0 6px 18px rgba(0, 0, 0, 0.4)',
                   flexShrink: 0,
                 }}
               >
@@ -236,20 +723,196 @@ export default function Sidebar() {
                 padding: '4px 10px',
                 borderRadius: 8,
                 textDecoration: 'none',
-                color: active ? '#5B5CE2' : '#9A9C9F',
-                minWidth: 44,
+                color: active ? '#C4A068' : '#B5A38C',
+                minWidth: 48,
                 minHeight: 44,
                 justifyContent: 'center',
               }}
             >
-              <Icon size={19} />
-              <span style={{ fontSize: 10, fontWeight: 600, fontFamily: 'Inter, sans-serif' }}>{item.label}</span>
+              <Icon size={18} />
+              <span style={{ fontSize: 10, fontWeight: 600 }}>{item.label}</span>
             </Link>
           );
         })}
       </nav>
 
-      {/* Global Add Sheet */}
+      {/* ══ 4. SETTINGS & TARIFF PREFERENCES MODAL ══════════════════════════ */}
+      {isSettingsOpen && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 80,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 16,
+            background: 'rgba(4, 7, 13, 0.76)',
+            backdropFilter: 'blur(8px)',
+          }}
+        >
+          <div
+            style={{
+              width: '100%',
+              maxWidth: 480,
+              background: '#101A27',
+              border: '1px solid rgba(37, 184, 223, 0.3)',
+              borderRadius: 18,
+              padding: 24,
+              color: '#F6F8FC',
+              boxShadow: '0 24px 64px rgba(0,0,0,0.65)',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginBottom: 16,
+              }}
+            >
+              <div>
+                <div
+                  style={{
+                    fontSize: 10,
+                    fontFamily: 'var(--font-mono)',
+                    color: '#C4A068',
+                    letterSpacing: '0.1em',
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  LIFESPHERE ECOSYSTEM CONFIGURATION
+                </div>
+                <h3
+                  style={{
+                    fontFamily: 'var(--font-serif)',
+                    fontSize: 20,
+                    margin: '2px 0 0',
+                  }}
+                >
+                  Adaptive Household Twin & Tariff Preferences
+                </h3>
+              </div>
+              <button
+                onClick={() => setIsSettingsOpen(false)}
+                style={{
+                  background: 'transparent',
+                  border: 'none',
+                  color: '#A7B4C5',
+                  cursor: 'pointer',
+                }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <div>
+                <label
+                  style={{
+                    display: 'block',
+                    fontSize: 11.5,
+                    fontWeight: 600,
+                    color: '#D0D8E3',
+                    marginBottom: 6,
+                  }}
+                >
+                  Default Progressive Electricity Tariff (GRIDMIND)
+                </label>
+                <select
+                  value={defaultTariff}
+                  onChange={(e) => setDefaultTariff(e.target.value)}
+                  style={{
+                    width: '100%',
+                    padding: '10px 12px',
+                    borderRadius: 10,
+                    background: '#0C0705',
+                    border: '1px solid rgba(255,255,255,0.16)',
+                    color: '#F6F8FC',
+                    fontSize: 12.5,
+                  }}
+                >
+                  <option value="bescom_domestic_2026">
+                    BESCOM Domestic Progressive (LT-2a • ₹4.75 → ₹8.90/kWh)
+                  </option>
+                  <option value="mahadiscom_urban_tod_2026">
+                    MSEDCL / Adani Urban Multi-Slab + ToD
+                  </option>
+                  <option value="tata_power_metro_2026">
+                    Tata Power / BSES Metro Domestic
+                  </option>
+                </select>
+              </div>
+
+              <div>
+                <label
+                  style={{
+                    display: 'block',
+                    fontSize: 11.5,
+                    fontWeight: 600,
+                    color: '#D0D8E3',
+                    marginBottom: 6,
+                  }}
+                >
+                  Household Climate & Region Profile
+                </label>
+                <input
+                  type="text"
+                  value={climateZone}
+                  onChange={(e) => setClimateZone(e.target.value)}
+                  style={{
+                    width: '100%',
+                    padding: '10px 12px',
+                    borderRadius: 10,
+                    background: '#0C0705',
+                    border: '1px solid rgba(255,255,255,0.16)',
+                    color: '#F6F8FC',
+                    fontSize: 12.5,
+                  }}
+                />
+              </div>
+
+              <div
+                style={{
+                  padding: '10px 12px',
+                  borderRadius: 10,
+                  background: 'rgba(23, 185, 151, 0.1)',
+                  border: '1px solid rgba(23, 185, 151, 0.3)',
+                  fontSize: 11.5,
+                  color: '#9DBFA9',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                }}
+              >
+                <CheckCircle2 size={15} />
+                <span>
+                  Personal Intelligence • GRIDMIND • Safe-to-Save • Space Intelligence Connected
+                </span>
+              </div>
+
+              <button
+                onClick={() => setIsSettingsOpen(false)}
+                style={{
+                  marginTop: 4,
+                  padding: '10px 16px',
+                  borderRadius: 10,
+                  background: 'linear-gradient(135deg, #C4A068 0%, #9DBFA9 100%)',
+                  color: '#0C0705',
+                  border: 'none',
+                  fontWeight: 700,
+                  fontSize: 12.5,
+                  cursor: 'pointer',
+                }}
+              >
+                Save Ecosystem Preferences
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Global Add Action Sheet */}
       <AddActionSheet isOpen={isAddOpen} onClose={() => setIsAddOpen(false)} />
     </>
   );

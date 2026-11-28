@@ -1,472 +1,838 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { motion, AnimatePresence } from 'framer-motion';
+import Link from 'next/link';
+import dynamic from 'next/dynamic';
+import { motion, useReducedMotion } from 'framer-motion';
 import {
-  ArrowRight, MapPin, CheckCircle, FileText, Bell,
-  Check, CreditCard, Clock, Sparkles, AlertTriangle,
-  ChevronRight, Compass, Users, Receipt, Shield
+  ArrowUpRight,
+  ArrowRight,
+  Cpu,
+  Zap,
+  PiggyBank,
+  FileText,
+  Image as ImageIcon,
+  Calendar,
+  Sparkles,
+  CreditCard,
+  Users,
+  Repeat,
+  Upload,
+  Plus,
+  Send,
+  BookOpen,
+  Compass,
+  Clock,
+  Receipt,
 } from 'lucide-react';
 import AppShell from '@/components/layout/AppShell';
-import EmotionalWellbeingCard from '@/components/dashboard/EmotionalWellbeingCard';
-import { useNotificationStore } from '@/store/useNotificationStore';
-import { useLifeDataStore } from '@/store/useLifeDataStore';
-import { useDocumentStore } from '@/store/useDocumentStore';
+import AddActionSheet from '@/components/common/AddActionSheet';
+import { AnimatedNumber, ProvenanceBadge } from '@/components/ui/LifeGridPrimitives';
+import { GoldOrbPulse, CinematicPage } from '@/components/motion/MotionContainer';
+import OrbitalLibrary3D, { OrbitalBookItem } from '@/components/orbital/OrbitalLibrary3D';
+import DashboardHeroOrbit from '@/components/dashboard/DashboardHeroOrbit';
+import DashboardGraphPreview, { GraphPreviewNode, GraphPreviewEdge } from '@/components/dashboard/DashboardGraphPreview';
+import { apiService } from '@/services/apiService';
+import { useAuthStore } from '@/store/useAuthStore';
+import { useOrbitStore } from '@/store/useOrbitStore';
+
+const House3DCanvas = dynamic(() => import('@/components/twin/House3DCanvas'), {
+  ssr: false,
+  loading: () => (
+    <div
+      style={{
+        height: 360,
+        borderRadius: 12,
+        background: 'radial-gradient(circle at 50% 45%, #2c1c10 0%, #18100B 65%, #0C0705 100%)',
+        border: '1px solid rgba(196, 160, 104, 0.28)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        color: '#D8CBB2',
+        fontFamily: 'var(--font-mono)',
+        fontSize: 12.5,
+      }}
+    >
+      Loading Isometric 3D Household Twin…
+    </div>
+  ),
+});
+
+interface ActivityItem {
+  id: string;
+  title: string;
+  kind: 'document' | 'photo' | 'journal' | 'memory' | 'reminder';
+  dateLabel: string;
+  timestampMs: number;
+  href: string;
+}
+
+const ORBIT_SUGGESTED_PROMPTS = [
+  'Find my recent documents.',
+  'What reminders are coming up?',
+  'Summarize my recent memories.',
+  'Explain my monthly expenses.',
+];
 
 export default function DashboardPage() {
   const router = useRouter();
-  const { addNotification } = useNotificationStore();
-  const { upcoming, markUpcomingDone, snoozeUpcoming, memories, documents } = useLifeDataStore();
-  const { setOpenedDoc } = useDocumentStore();
+  const prefersReducedMotion = useReducedMotion();
+  const { user, isAuthenticated } = useAuthStore();
+  const { messages, isThinking, sendMessage, loadHistory } = useOrbitStore();
+  const orbitInputRef = useRef<HTMLInputElement>(null);
 
-  const attentionItems = upcoming.filter(u =>
-    u.urgency === 'critical' || u.urgency === 'warning' || u.groupKey === 'TODAY'
+  const [isAddSheetOpen, setIsAddSheetOpen] = useState(false);
+  const [orbitPrompt, setOrbitPrompt] = useState('');
+
+  // Live API State
+  const [twinData, setTwinData] = useState<any>(null);
+  const [financeData, setFinanceData] = useState<any>(null);
+  const [dashboardData, setDashboardData] = useState<any>(null);
+  const [analyticsData, setAnalyticsData] = useState<any>(null);
+  const [orbitalBooks, setOrbitalBooks] = useState<OrbitalBookItem[]>([]);
+  const [recentActivity, setRecentActivity] = useState<ActivityItem[]>([]);
+  const [graphNodes, setGraphNodes] = useState<GraphPreviewNode[]>([]);
+  const [graphEdges, setGraphEdges] = useState<GraphPreviewEdge[]>([]);
+  const [remindersList, setRemindersList] = useState<any[]>([]);
+  const [subscriptionsList, setSubscriptionsList] = useState<any[]>([]);
+  const [utilityList, setUtilityList] = useState<any[]>([]);
+  const [circlesList, setCirclesList] = useState<any[]>([]);
+  const [rehomeList, setRehomeList] = useState<any[]>([]);
+
+  const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const [selectedRoom, setSelectedRoom] = useState<string | null>('Living Room');
+  const [selectedApplianceId, setSelectedApplianceId] = useState<string | null>(null);
+  const [twinViewMode, setTwinViewMode] = useState<'2d' | '3d'>('3d');
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const check = () => setIsMobile(window.innerWidth < 768);
+    check();
+    window.addEventListener('resize', check);
+    return () => window.removeEventListener('resize', check);
+  }, []);
+
+  const loadDashboardData = useCallback(async () => {
+    setLoading(true);
+    setErrorMsg(null);
+    try {
+      const twinRes = await apiService.fetchLifeGridOverview('normal_working', 'bescom_domestic_2026').catch(() => null);
+      if (twinRes) setTwinData(twinRes);
+
+      if (!isAuthenticated) {
+        setLoading(false);
+        return;
+      }
+
+      const [
+        dashRes,
+        analyticsRes,
+        finRes,
+        tlRes,
+        docsRes,
+        remRes,
+        subsRes,
+        utilRes,
+        graphRes,
+        circlesRes,
+        rehomeRes,
+      ] = await Promise.all([
+        apiService.fetchDashboardSummary().catch(() => null),
+        apiService.fetchAnalyticsDashboard().catch(() => null),
+        apiService.getSafeToSaveIntelligence().catch(() => null),
+        apiService.fetchTimeline().catch(() => null),
+        apiService.fetchDocuments().catch(() => []),
+        apiService.getReminders().catch(() => []),
+        apiService.getSubscriptions().catch(() => []),
+        apiService.getUtilityRecords().catch(() => []),
+        apiService.getKnowledgeGraph(18).catch(() => null),
+        apiService.getCircles().catch(() => []),
+        apiService.getRehomeListings().catch(() => []),
+      ]);
+
+      if (dashRes) setDashboardData(dashRes);
+      if (analyticsRes) setAnalyticsData(analyticsRes);
+      if (finRes) setFinanceData(finRes);
+      setRemindersList(Array.isArray(remRes) ? remRes : []);
+      setSubscriptionsList(Array.isArray(subsRes) ? subsRes : []);
+      setUtilityList(Array.isArray(utilRes) ? utilRes : []);
+      setCirclesList(Array.isArray(circlesRes) ? circlesRes : []);
+      setRehomeList(Array.isArray(rehomeRes?.listings) ? rehomeRes.listings : Array.isArray(rehomeRes) ? rehomeRes : []);
+
+      if (graphRes) {
+        setGraphNodes(Array.isArray(graphRes.nodes) ? graphRes.nodes : []);
+        setGraphEdges(Array.isArray(graphRes.edges) ? graphRes.edges : []);
+      }
+
+      // Build Real Orbital Books & Recent Activity from Timeline + Documents + Reminders
+      const books: OrbitalBookItem[] = [];
+      const activity: ActivityItem[] = [];
+      const tlItems = Array.isArray(tlRes?.items) ? tlRes.items : [];
+
+      for (const item of tlItems) {
+        const t = String(item.type || 'memory_event');
+        const tsMs = item.timestamp ? new Date(item.timestamp).getTime() : 0;
+        const dateLabel = item.timestamp ? new Date(item.timestamp).toLocaleDateString() : 'Recent';
+
+        if (t === 'journal') {
+          books.push({
+            id: `journal-${item.id}`,
+            title: item.title || 'Journal Entry',
+            category: 'Journal',
+            date: dateLabel,
+            summary: item.description || 'Personal Memory Book entry.',
+            sourceType: 'journal',
+            onOpen: () => router.push('/journal'),
+          });
+          activity.push({
+            id: `act-journal-${item.id}`,
+            title: item.title || 'Journal Entry',
+            kind: 'journal',
+            dateLabel,
+            timestampMs: tsMs,
+            href: '/journal',
+          });
+        } else if (t === 'memory_event') {
+          books.push({
+            id: `mem-${item.id}`,
+            title: item.title || 'Memory Chapter',
+            category: item.location || 'Memory',
+            date: dateLabel,
+            summary: item.description || 'Chronological LifeStream chapter.',
+            sourceType: 'memory',
+            onOpen: () => router.push(`/timeline?highlight=${item.id}`),
+          });
+          activity.push({
+            id: `act-mem-${item.id}`,
+            title: item.title || 'Memory Chapter',
+            kind: 'memory',
+            dateLabel,
+            timestampMs: tsMs,
+            href: `/timeline?highlight=${item.id}`,
+          });
+        } else if (t === 'photo') {
+          activity.push({
+            id: `act-photo-${item.id}`,
+            title: item.title || 'Photo Added',
+            kind: 'photo',
+            dateLabel,
+            timestampMs: tsMs,
+            href: `/photos?highlight=${item.id}`,
+          });
+        } else if (t === 'document') {
+          activity.push({
+            id: `act-doc-${item.id}`,
+            title: item.title || 'Document Uploaded',
+            kind: 'document',
+            dateLabel,
+            timestampMs: tsMs,
+            href: `/documents?highlight=${item.id}`,
+          });
+        }
+      }
+
+      const docRows = Array.isArray(docsRes) ? docsRes : [];
+      for (const d of docRows) {
+        books.push({
+          id: `doc-${d.id}`,
+          title: d.title || 'Document',
+          category: d.document_type || 'Document',
+          date: d.upload_date ? new Date(d.upload_date).toLocaleDateString() : 'Recent',
+          summary: d.summary || 'Private vault document.',
+          sourceType: 'document',
+          onOpen: () => router.push(`/documents?highlight=${d.id}`),
+        });
+      }
+
+      const remRows = Array.isArray(remRes) ? remRes : [];
+      for (const r of remRows.slice(0, 4)) {
+        activity.push({
+          id: `act-rem-${r.id}`,
+          title: r.title || 'Reminder',
+          kind: 'reminder',
+          dateLabel: r.due_date ? new Date(r.due_date).toLocaleDateString() : 'Scheduled',
+          timestampMs: r.due_date ? new Date(r.due_date).getTime() : 0,
+          href: '/upcoming',
+        });
+      }
+
+      activity.sort((a, b) => b.timestampMs - a.timestampMs);
+      setOrbitalBooks(books.slice(0, 14));
+      setRecentActivity(activity.slice(0, 6));
+    } catch {
+      setErrorMsg('Unable to load some live LifeSphere metrics.');
+    } finally {
+      setLoading(false);
+    }
+  }, [isAuthenticated, router]);
+
+  useEffect(() => {
+    loadDashboardData();
+    if (isAuthenticated) {
+      loadHistory().catch(() => {});
+    }
+    const onUpdate = () => loadDashboardData();
+    window.addEventListener('lifesphere:data-updated', onUpdate);
+    return () => window.removeEventListener('lifesphere:data-updated', onUpdate);
+  }, [loadDashboardData, isAuthenticated, loadHistory]);
+
+  const handleOrbitSubmit = (queryText?: string) => {
+    const q = (queryText ?? orbitPrompt).trim();
+    if (!q || isThinking) return;
+    if (!queryText) setOrbitPrompt('');
+    sendMessage(q, (tab) => router.push('/' + tab));
+  };
+
+  // Derived Real Metrics
+  const simulation = twinData?.simulation;
+  const modified = simulation?.modified || simulation?.baseline;
+  const monthlyKwh = modified?.total_monthly_kwh ?? 0;
+  const monthlyCostInr = modified?.total_monthly_cost_inr ?? 0;
+  const rooms = modified?.room_breakdown || [];
+  const appliances = modified?.appliance_breakdown || [];
+  const activeRoomObj = rooms.find((r: any) => r.name === selectedRoom) || rooms[0];
+  const activeRoomApps = appliances.filter((a: any) => a.room_name === activeRoomObj?.name);
+
+  const totalDocs = Number(dashboardData?.counts?.total_documents ?? analyticsData?.documents_count ?? 0);
+  const totalPhotos = Number(dashboardData?.counts?.total_photos ?? 0);
+  const totalMemories = Number(dashboardData?.counts?.total_memories ?? analyticsData?.memories_count ?? 0);
+  const pendingRemindersCount = Number(
+    dashboardData?.counts?.total_pending_reminders ??
+      analyticsData?.pending_reminders_count ??
+      remindersList.filter((r) => r.status !== 'completed').length
   );
-  const featuredMemory = memories[0];
+  const activeSubs = subscriptionsList.filter((s) => s.status === 'active');
+  const activeSubsCount = Number(analyticsData?.active_subscriptions_count ?? activeSubs.length);
+  const monthlySubExpense = Number(
+    analyticsData?.normalized_monthly_subscription_inr ??
+      activeSubs.reduce((acc, s) => {
+        const amt = Number(s.monthly_amount || 0);
+        return acc + (s.billing_cycle === 'yearly' ? amt / 12 : amt);
+      }, 0)
+  );
+  const utilitySpendTotal = utilityList.reduce((acc, u) => acc + Number(u.amount || 0), 0);
+  const safeToSaveInr = Number(financeData?.safe_to_save_monthly_inr ?? 0);
 
-  const hour = new Date().getHours();
-  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  const metricCards = [
+    { label: 'Total Documents', value: totalDocs, isCurrency: false, sub: 'OCR & pgvector vault', href: '/documents', icon: FileText, accent: '#9C7A47' },
+    { label: 'Total Photos', value: totalPhotos, isCurrency: false, sub: 'EXIF visual archive', href: '/photos', icon: ImageIcon, accent: '#963B2D' },
+    { label: 'Total Memories', value: totalMemories, isCurrency: false, sub: 'LifeStream & Journal', href: '/timeline', icon: Compass, accent: '#9C7A47' },
+    { label: 'Pending Reminders', value: pendingRemindersCount, isCurrency: false, sub: 'Scheduled obligations', href: '/upcoming', icon: Calendar, accent: '#963B2D' },
+    { label: 'Active Subscriptions', value: activeSubsCount, isCurrency: false, sub: `₹${Math.round(monthlySubExpense).toLocaleString('en-IN')}/mo recurring`, href: '/subscriptions', icon: CreditCard, accent: '#9A6324' },
+    { label: 'Utility Spending', value: Math.round(utilitySpendTotal), isCurrency: true, sub: `${utilityList.length} persisted bills`, href: '/twin', icon: Receipt, accent: '#2F5D46' },
+    { label: 'Safe-to-Save', value: Math.round(safeToSaveInr), isCurrency: true, sub: 'Monthly safe capacity', href: '/safe-to-save', icon: PiggyBank, accent: '#2F5D46' },
+    { label: 'Household Energy', value: Math.round(monthlyKwh), isCurrency: false, suffix: ' kWh', sub: `₹${Math.round(monthlyCostInr).toLocaleString('en-IN')}/mo twin`, href: '/analytics', icon: Zap, accent: '#9C7A47' },
+  ];
 
-  const handleDone = (id: string, title: string, amount?: string) => {
-    markUpcomingDone(id);
-    addNotification({
-      type: 'success',
-      title: 'Action Complete',
-      message: `${amount ? amount + ' for ' : ''}${title} marked as settled.`,
-      duration: 4000
-    });
-  };
-
-  const handleSnooze = (id: string, title: string) => {
-    snoozeUpcoming(id, 2);
-    addNotification({
-      type: 'warning',
-      title: 'Deferred 2 Days',
-      message: `Reminder reset for "${title}".`,
-      duration: 3500
-    });
-  };
-
-  const handleOpenDoc = (docId?: string) => {
-    if (!docId) { router.push('/documents'); return; }
-    const doc = documents.find(d => d.id === docId);
-    if (doc) { setOpenedDoc(doc as any); }
-    router.push('/documents');
+  const activityIcon = (kind: ActivityItem['kind']) => {
+    switch (kind) {
+      case 'document': return <FileText size={14} style={{ color: '#9C7A47' }} />;
+      case 'photo': return <ImageIcon size={14} style={{ color: '#963B2D' }} />;
+      case 'journal': return <BookOpen size={14} style={{ color: '#2F5D46' }} />;
+      case 'reminder': return <Clock size={14} style={{ color: '#9A6324' }} />;
+      default: return <Compass size={14} style={{ color: '#9C7A47' }} />;
+    }
   };
 
   return (
     <AppShell activeTab="dashboard">
-      <motion.div
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-        style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 36, fontFamily: 'Inter, sans-serif' }}
-      >
+      <CinematicPage>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 32, width: '100%', paddingBottom: 56 }}>
+          {/* 1. CINEMATIC HERO — LIFE IN ONE UNIVERSE */}
+          <DashboardHeroOrbit
+            userName={user?.full_name}
+            isAuthenticated={isAuthenticated}
+            onQuickUploadDoc={() => setIsAddSheetOpen(true)}
+            onQuickAskOrbit={() => {
+              orbitInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              setTimeout(() => orbitInputRef.current?.focus(), 350);
+            }}
+          />
 
-        {/* ══ 1. COCKPIT HERO ═══════════════════════════════════ */}
-        <div
-          style={{
-            position: 'relative',
-            background: 'linear-gradient(135deg, #FFFFFF 0%, #F5F4FF 50%, #F8F7F4 100%)',
-            border: '1px solid #E5E3DC',
-            borderRadius: 18,
-            padding: 'clamp(20px, 3vw, 32px)',
-            overflow: 'hidden',
-          }}
-        >
-          {/* Ambient radial glow */}
-          <div style={{ position: 'absolute', top: -80, right: -80, width: 280, height: 280, background: 'radial-gradient(circle, rgba(91,92,226,0.08) 0%, transparent 70%)', pointerEvents: 'none' }} />
-          <div style={{ position: 'absolute', bottom: -40, left: 60, width: 160, height: 160, background: 'radial-gradient(circle, rgba(46,139,114,0.06) 0%, transparent 70%)', pointerEvents: 'none' }} />
-
-          {/* Date + Location eyebrow */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 10, color: '#9A9C9F', fontFamily: 'JetBrains Mono, monospace', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 10 }}>
-            <span>{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</span>
-            <span style={{ width: 3, height: 3, borderRadius: '50%', background: '#D5D3CC', display: 'inline-block' }} />
-            <span>Delhi, India</span>
-          </div>
-
-          {/* Greeting headline */}
-          <h1 style={{ fontFamily: 'DM Serif Display, serif', fontSize: 'clamp(2rem, 4vw, 2.8rem)', color: '#17181C', lineHeight: 1.08, letterSpacing: '-0.025em', marginBottom: 10 }}>
-            {greeting}, Guntass.
-          </h1>
-          <p style={{ fontSize: 13, color: '#6B6D73', lineHeight: 1.65, maxWidth: 480, marginBottom: 20 }}>
-            Here&apos;s what matters in your life right now.
-          </p>
-
-          {/* Life-stats cockpit pills */}
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            {[
-              { label: 'Memories', value: memories.length, color: '#5B5CE2', bg: '#EEEEFF' },
-              { label: 'Documents', value: documents.length, color: '#2E8B72', bg: '#E3F4EF' },
-              { label: 'Upcoming', value: upcoming.length, color: '#D4922A', bg: '#FDF3E3' },
-              { label: 'Critical', value: attentionItems.length, color: '#E8808F', bg: '#FCEEF0' },
-            ].map(stat => (
-              <div key={stat.label} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '5px 12px', borderRadius: 999, background: stat.bg, border: `1px solid ${stat.color}25` }}>
-                <span style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 12, fontWeight: 700, color: stat.color }}>{stat.value}</span>
-                <span style={{ fontSize: 11, fontWeight: 500, color: stat.color, opacity: 0.85 }}>{stat.label}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <hr style={{ border: 'none', borderTop: '1px solid #E5E3DC' }} />
-
-        {/* ══ 2. TODAY: NEEDS ATTENTION (Editorial List Rows) ═══ */}
-        <section>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#E8808F', display: 'inline-block' }} />
-              <h2 style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#17181C', fontFamily: 'Inter, sans-serif' }}>
-                Needs Your Attention
-              </h2>
+          {/* 2. QUICK ACTIONS BAR */}
+          <section aria-label="Quick Actions" className="lg-card-light" style={{ padding: '14px 18px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+            <span className="lg-meta-label" style={{ color: '#9C7A47' }}>QUICK ACTIONS</span>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              <button type="button" onClick={() => setIsAddSheetOpen(true)} className="ls-btn-primary">
+                <Upload size={14} style={{ color: '#C4A068' }} />
+                <span>Upload Document</span>
+              </button>
+              <button type="button" onClick={() => setIsAddSheetOpen(true)} className="ls-btn-secondary">
+                <ImageIcon size={14} style={{ color: '#9C7A47' }} />
+                <span>Add Photo</span>
+              </button>
+              <button type="button" onClick={() => setIsAddSheetOpen(true)} className="ls-btn-secondary">
+                <Plus size={14} style={{ color: '#9C7A47' }} />
+                <span>Add Memory</span>
+              </button>
+              <button type="button" onClick={() => setIsAddSheetOpen(true)} className="ls-btn-secondary">
+                <Calendar size={14} style={{ color: '#9C7A47' }} />
+                <span>Create Reminder</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  orbitInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                  setTimeout(() => orbitInputRef.current?.focus(), 350);
+                }}
+                className="ls-btn-secondary"
+              >
+                <Sparkles size={14} style={{ color: '#9C7A47' }} />
+                <span>Ask Orbit AI</span>
+              </button>
+              <button type="button" onClick={() => router.push('/twin')} className="ls-btn-secondary">
+                <Receipt size={14} style={{ color: '#2F5D46' }} />
+                <span>Add Utility Bill</span>
+              </button>
             </div>
-            <span style={{ fontSize: 11, color: '#9A9C9F', fontFamily: 'JetBrains Mono, monospace' }}>
-              {attentionItems.length} items
-            </span>
-          </div>
+          </section>
 
-          <div style={{ background: '#FFFFFF', border: '1px solid #E5E3DC', borderRadius: 14, overflow: 'hidden' }}>
-            <AnimatePresence mode="popLayout">
-              {attentionItems.map((item, i) => {
-                const isCrit = item.urgency === 'critical';
+          {/* 3. SIGNATURE MEMORY BOOK — 3D SOLAR SYSTEM ORBIT */}
+          <OrbitalLibrary3D
+            eyebrow="SIGNATURE MEMORY BOOK • 3D SOLAR-SYSTEM ORBIT"
+            title="Every memory, a book revolving in your universe."
+            subtitle="Real documents, Memory Book entries, and LifeStream chapters orbit your LifeSphere core. Hover to pause; click any volume to open."
+            items={orbitalBooks}
+            emptyActionLabel={isAuthenticated ? 'Create your first Document, Journal Entry, or Memory' : 'Sign in to populate your 3D Orbital Library'}
+            onEmptyAction={() => (isAuthenticated ? setIsAddSheetOpen(true) : router.push('/login'))}
+            onAskOrbit={(item) => {
+              handleOrbitSubmit(`Summarize and connect insights for: ${item.title}`);
+              orbitInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }}
+          />
+
+          {/* 4. LIFE OVERVIEW — REAL-TIME CLICKABLE METRICS */}
+          <section aria-label="Life Overview">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 12, marginBottom: 14 }}>
+              <div>
+                <div className="lg-meta-label" style={{ color: '#9C7A47' }}>LIFE OVERVIEW • REAL-TIME METRICS</div>
+                <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(1.5rem, 2.2vw, 1.95rem)', fontWeight: 600, color: '#18100B', margin: '4px 0 0' }}>
+                  Your Personal Archive at a Glance
+                </h2>
+              </div>
+              {errorMsg && <span style={{ fontSize: 12.5, color: '#963B2D' }}>{errorMsg}</span>}
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 14 }}>
+              {metricCards.map((card) => {
+                const Icon = card.icon;
                 return (
-                  <motion.div
-                    key={item.id}
-                    layout
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: 'auto' }}
-                    exit={{ opacity: 0, height: 0 }}
+                  <motion.button
+                    key={card.label}
+                    type="button"
+                    whileHover={prefersReducedMotion ? undefined : { y: -3 }}
+                    onClick={() => router.push(card.href)}
+                    className="lg-card-light"
                     style={{
+                      padding: '18px 20px',
+                      textAlign: 'left',
+                      cursor: 'pointer',
                       display: 'flex',
-                      alignItems: 'center',
+                      flexDirection: 'column',
                       justifyContent: 'space-between',
-                      padding: '14px 18px',
-                      gap: 16,
-                      flexWrap: 'wrap' as const,
-                      borderTop: i > 0 ? '1px solid #F2F0E9' : 'none',
+                      gap: 10,
+                      borderTop: `3px solid ${card.accent}`,
                     }}
                   >
-                    {/* Left: Category Icon + Content */}
-                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, flex: 1, minWidth: 0 }}>
-                      <div style={{
-                        width: 32,
-                        height: 32,
-                        borderRadius: 8,
-                        background: isCrit ? '#FCEEF0' : '#FDF3E3',
-                        color: isCrit ? '#E8808F' : '#D4922A',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        flexShrink: 0,
-                        marginTop: 2,
-                      }}>
-                        {item.category === 'Bills' ? <Receipt size={15} /> : <Shield size={15} />}
-                      </div>
-
-                      <div style={{ minWidth: 0 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' as const, marginBottom: 2 }}>
-                          <span style={{
-                            fontSize: 9,
-                            fontWeight: 700,
-                            letterSpacing: '0.08em',
-                            textTransform: 'uppercase' as const,
-                            color: isCrit ? '#E8808F' : '#D4922A',
-                            background: isCrit ? '#FCEEF0' : '#FDF3E3',
-                            padding: '2px 7px',
-                            borderRadius: 4,
-                          }}>
-                            {item.category}
-                          </span>
-                          <span style={{ fontSize: 13, fontWeight: 600, color: '#17181C' }}>
-                            {item.title}
-                          </span>
-                          {item.amount && (
-                            <span style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 11, fontWeight: 600, color: '#17181C', background: '#F8F7F4', border: '1px solid #E5E3DC', borderRadius: 4, padding: '1px 6px' }}>
-                              {item.amount}
-                            </span>
-                          )}
-                        </div>
-                        <p style={{ fontSize: 11, color: '#6B6D73', lineHeight: 1.5 }}>
-                          {item.description}
-                        </p>
-                      </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+                      <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5, fontWeight: 700, color: '#6F5F4A', textTransform: 'uppercase', letterSpacing: '0.07em' }}>
+                        {card.label}
+                      </span>
+                      <Icon size={15} style={{ color: card.accent }} />
                     </div>
-
-                    {/* Right: Actions */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-                      {item.category === 'Bills' ? (
-                        <>
-                          <button
-                            onClick={() => handleDone(item.id, item.title, item.amount)}
-                            style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '6px 14px', background: '#2E8B72', color: '#fff', border: 'none', borderRadius: 8, fontSize: 11, fontWeight: 600, cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}
-                          >
-                            <Check size={11} /> Pay
-                          </button>
-                          <button
-                            onClick={() => handleSnooze(item.id, item.title)}
-                            style={{ padding: '6px 10px', background: '#F8F7F4', border: '1px solid #E5E3DC', borderRadius: 8, cursor: 'pointer', color: '#5C5E66' }}
-                            title="Snooze 2 days"
-                          >
-                            <Bell size={12} />
-                          </button>
-                        </>
+                    <div style={{ fontFamily: 'var(--font-mono)', fontSize: 24, fontWeight: 700, color: '#18100B' }}>
+                      {loading && isAuthenticated ? (
+                        '…'
                       ) : (
                         <>
-                          <button
-                            onClick={() => handleOpenDoc(item.relatedEntityId)}
-                            style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '6px 14px', background: '#5B5CE2', color: '#fff', border: 'none', borderRadius: 8, fontSize: 11, fontWeight: 600, cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}
-                          >
-                            Open
-                          </button>
-                          <button
-                            onClick={() => handleSnooze(item.id, item.title)}
-                            style={{ padding: '6px 10px', background: '#F8F7F4', border: '1px solid #E5E3DC', borderRadius: 8, cursor: 'pointer', color: '#5C5E66' }}
-                            title="Remind me later"
-                          >
-                            <Bell size={12} />
-                          </button>
+                          {card.isCurrency ? '₹' : ''}
+                          <AnimatedNumber value={card.value} decimals={0} suffix={card.suffix || ''} />
                         </>
                       )}
                     </div>
-                  </motion.div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', fontSize: 12, color: '#6F5F4A' }}>
+                      <span>{card.sub}</span>
+                      <ArrowRight size={13} style={{ color: card.accent }} />
+                    </div>
+                  </motion.button>
                 );
               })}
-            </AnimatePresence>
-
-            {attentionItems.length === 0 && (
-              <div style={{ padding: '28px 16px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
-                <CheckCircle size={22} style={{ color: '#2E8B72' }} />
-                <p style={{ fontFamily: 'DM Serif Display, serif', fontSize: 14, color: '#17181C' }}>All clear for today</p>
-                <p style={{ fontSize: 11, color: '#9A9C9F' }}>No outstanding bills or imminent document expiries.</p>
-              </div>
-            )}
-          </div>
-        </section>
-
-        <hr style={{ border: 'none', borderTop: '1px solid #E5E3DC' }} />
-
-        {/* ══ 3. YOUR LIFE, LATELY (Hero Visual Chapter) ═════════ */}
-        {featuredMemory && (
-          <section>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <Compass size={13} style={{ color: '#5B5CE2' }} />
-                <h2 style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#17181C', fontFamily: 'Inter, sans-serif' }}>
-                  Your Life, Lately
-                </h2>
-              </div>
-              <button
-                onClick={() => router.push('/timeline')}
-                style={{ fontSize: 11, fontWeight: 600, color: '#5B5CE2', background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 3, fontFamily: 'Inter, sans-serif' }}
-              >
-                Full Timeline <ArrowRight size={11} />
-              </button>
-            </div>
-
-            {/* Visual Story Chapter Layout */}
-            <div
-              onClick={() => router.push('/timeline')}
-              style={{
-                background: '#FFFFFF',
-                border: '1px solid #E5E3DC',
-                borderRadius: 18,
-                overflow: 'hidden',
-                cursor: 'pointer',
-                transition: 'border-color 0.15s ease, box-shadow 0.15s ease',
-              }}
-              onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = '#D4D4FF'; (e.currentTarget as HTMLElement).style.boxShadow = '0 6px 24px rgba(91,92,226,0.08)'; }}
-              onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = '#E5E3DC'; (e.currentTarget as HTMLElement).style.boxShadow = 'none'; }}
-            >
-              {/* Large Photographic Spread */}
-              <div style={{ position: 'relative', height: 260, width: '100%', overflow: 'hidden' }}>
-                <img
-                  src={featuredMemory.image || 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80'}
-                  alt={featuredMemory.title}
-                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                />
-                <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(23,24,28,0.75) 0%, transparent 60%)' }} />
-                
-                <div style={{ position: 'absolute', top: 14, left: 14, display: 'flex', alignItems: 'center', gap: 6, background: 'rgba(255,255,255,0.92)', backdropFilter: 'blur(8px)', borderRadius: 999, padding: '4px 10px' }}>
-                  <MapPin size={10} style={{ color: '#5B5CE2' }} />
-                  <span style={{ fontSize: 10, fontWeight: 600, color: '#17181C', fontFamily: 'Inter, sans-serif' }}>{featuredMemory.location}</span>
-                </div>
-
-                <div style={{ position: 'absolute', bottom: 16, left: 20, right: 20, color: '#FFFFFF' }}>
-                  <div style={{ fontSize: 10, fontFamily: 'JetBrains Mono, monospace', textTransform: 'uppercase', letterSpacing: '0.1em', opacity: 0.85, marginBottom: 4 }}>
-                    {featuredMemory.date} · 4 Days by the Sea
-                  </div>
-                  <h3 style={{ fontFamily: 'DM Serif Display, serif', fontSize: 'clamp(1.5rem, 3vw, 2.1rem)', lineHeight: 1.15 }}>
-                    {featuredMemory.title}
-                  </h3>
-                </div>
-              </div>
-
-              {/* Story Details & Connected Life Network */}
-              <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 16 }}>
-                <p style={{ fontSize: 13, color: '#5C5E66', lineHeight: 1.7 }}>
-                  {featuredMemory.summary}
-                </p>
-
-                {/* Itinerary Steps Map */}
-                {featuredMemory.journeySteps && featuredMemory.journeySteps.length > 0 && (
-                  <div style={{ background: '#F8F7F4', border: '1px solid #E5E3DC', borderRadius: 12, padding: '12px 16px' }}>
-                    <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#9A9C9F', marginBottom: 8, fontFamily: 'Inter, sans-serif' }}>
-                      Connected Journey Route
-                    </div>
-                    <div style={{ display: 'flex', flexWrap: 'wrap' as const, alignItems: 'center', gap: 6 }}>
-                      {featuredMemory.journeySteps.map((step, idx) => (
-                        <React.Fragment key={idx}>
-                          <span style={{ fontSize: 11, fontWeight: 600, color: '#17181C', background: '#FFFFFF', border: '1px solid #E5E3DC', borderRadius: 6, padding: '3px 8px' }}>
-                            {step.title}
-                          </span>
-                          {idx < (featuredMemory.journeySteps?.length ?? 0) - 1 && (
-                            <ChevronRight size={12} style={{ color: '#9A9C9F' }} />
-                          )}
-                        </React.Fragment>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Connected Metrics Bar */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap' as const, gap: 12, borderTop: '1px solid #F2F0E9', paddingTop: 14 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 16, fontSize: 11, fontFamily: 'JetBrains Mono, monospace', color: '#6B6D73' }}>
-                    <span><strong style={{ color: '#17181C' }}>128</strong> photos</span>
-                    <span><strong style={{ color: '#17181C' }}>{featuredMemory.totalExpense}</strong> spent</span>
-                    <span><strong style={{ color: '#17181C' }}>3</strong> people</span>
-                    <span><strong style={{ color: '#17181C' }}>5</strong> places</span>
-                    <span><strong style={{ color: '#17181C' }}>2</strong> documents</span>
-                  </div>
-
-                  <span style={{ fontSize: 11, fontWeight: 600, color: '#5B5CE2', display: 'flex', alignItems: 'center', gap: 4, fontFamily: 'Inter, sans-serif' }}>
-                    Open Memory Dossier <ArrowRight size={12} />
-                  </span>
-                </div>
-              </div>
             </div>
           </section>
-        )}
 
-        <hr style={{ border: 'none', borderTop: '1px solid #E5E3DC' }} />
+          {/* 5. RECENT LIFE ACTIVITY + LIFE CONNECTIONS (KNOWLEDGE GRAPH PREVIEW) */}
+          <div className="lg-twin-workspace-grid">
+            {/* Recent Life Activity */}
+            <section aria-label="Recent Life Activity" className="lg-card-light" style={{ padding: '24px 26px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 16 }}>
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+                  <div>
+                    <div className="lg-meta-label" style={{ color: '#9C7A47' }}>RECENT LIFE ACTIVITY</div>
+                    <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 600, color: '#18100B', margin: '4px 0 0' }}>
+                      Latest Archive Entries
+                    </h2>
+                  </div>
+                  <button type="button" onClick={() => router.push('/timeline')} className="ls-btn-secondary" style={{ padding: '6px 12px', fontSize: 12 }}>
+                    <span>View All</span>
+                    <ArrowRight size={13} />
+                  </button>
+                </div>
 
-        {/* ══ EMOTIONAL WELLBEING & MOOD TRENDS ══════════════════ */}
-        <section>
-          <EmotionalWellbeingCard compact={false} />
-        </section>
-
-        <hr style={{ border: 'none', borderTop: '1px solid #E5E3DC' }} />
-
-        {/* ══ 4. COMING UP & ORBIT LIFE PERSPECTIVE ══════════════ */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 24 }}>
-          
-          {/* Chronological Upcoming Stream */}
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <Clock size={13} style={{ color: '#5B5CE2' }} />
-                <h2 style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#17181C', fontFamily: 'Inter, sans-serif' }}>
-                  Coming Up
-                </h2>
+                {loading && isAuthenticated ? (
+                  <div style={{ padding: '24px 0', color: '#6F5F4A', fontSize: 13 }}>Loading recent activity…</div>
+                ) : recentActivity.length === 0 ? (
+                  <div style={{ padding: '24px 16px', borderRadius: 8, background: '#EFE6D4', color: '#6F5F4A', fontSize: 13 }}>
+                    {isAuthenticated ? 'No recent activity recorded yet. Upload a document, photo, or memory above.' : 'Sign in to view your chronological activity feed.'}
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    {recentActivity.map((act) => (
+                      <button
+                        key={act.id}
+                        type="button"
+                        onClick={() => router.push(act.href)}
+                        style={{
+                          width: '100%',
+                          textAlign: 'left',
+                          padding: '11px 14px',
+                          borderRadius: 8,
+                          background: '#F5EFE2',
+                          border: '1px solid rgba(110, 82, 52, 0.18)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 10,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                          {activityIcon(act.kind)}
+                          <span style={{ fontSize: 13.5, fontWeight: 600, color: '#18100B', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {act.title}
+                          </span>
+                        </div>
+                        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: '#6F5F4A', flexShrink: 0 }}>
+                          {act.dateLabel}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
-              <button
-                onClick={() => router.push('/upcoming')}
-                style={{ fontSize: 11, fontWeight: 600, color: '#5B5CE2', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}
-              >
-                Calendar <ArrowRight size={11} />
+            </section>
+
+            {/* Knowledge Graph Preview */}
+            <DashboardGraphPreview
+              nodes={graphNodes}
+              edges={graphEdges}
+              loading={loading && isAuthenticated}
+            />
+          </div>
+
+          {/* 6. ORBIT AI — PERSONAL INTELLIGENCE WIDGET */}
+          <section aria-label="Orbit AI Personal Intelligence" className="ls-film-hero" style={{ padding: '26px 28px', display: 'flex', flexDirection: 'column', gap: 18 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 14 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                <GoldOrbPulse size={46} />
+                <div>
+                  <div className="lg-meta-label" style={{ color: '#C4A068' }}>ORBIT AI • PERSONAL INTELLIGENCE</div>
+                  <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(1.45rem, 2.2vw, 1.95rem)', fontWeight: 600, color: '#FBF7ED', margin: '2px 0 0' }}>
+                    Ask anything across your life archive
+                  </h2>
+                </div>
+              </div>
+              <button type="button" onClick={() => router.push('/chat')} className="ls-btn-gold">
+                <span>Open Orbit AI</span>
+                <ArrowUpRight size={14} />
               </button>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {upcoming.slice(0, 4).map(item => (
-                <div
-                  key={item.id}
-                  onClick={() => router.push('/upcoming')}
+            {/* Suggested Prompts */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 8 }}>
+              {ORBIT_SUGGESTED_PROMPTS.map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  disabled={isThinking}
+                  onClick={() => handleOrbitSubmit(p)}
                   style={{
-                    background: '#FFFFFF',
-                    border: '1px solid #E5E3DC',
-                    borderRadius: 10,
-                    padding: '12px 14px',
+                    textAlign: 'left',
+                    padding: '10px 12px',
+                    borderRadius: 8,
+                    background: 'rgba(12, 7, 5, 0.68)',
+                    border: '1px solid rgba(196, 160, 104, 0.28)',
+                    color: '#D8CBB2',
+                    fontSize: 12.5,
+                    cursor: isThinking ? 'wait' : 'pointer',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    cursor: 'pointer',
-                    transition: 'border-color 0.12s ease',
+                    gap: 8,
                   }}
-                  onMouseEnter={e => (e.currentTarget.style.borderColor = '#D4D4FF')}
-                  onMouseLeave={e => (e.currentTarget.style.borderColor = '#E5E3DC')}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                    <span style={{ width: 7, height: 7, borderRadius: '50%', background: item.dotColor || '#5B5CE2', flexShrink: 0 }} />
-                    <div style={{ minWidth: 0 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <span style={{ fontSize: 12, fontWeight: 600, color: '#17181C', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' as const }}>
-                          {item.title}
-                        </span>
-                        {item.amount && (
-                          <span style={{ fontSize: 10, fontFamily: 'JetBrains Mono, monospace', fontWeight: 600, color: '#5C5E66' }}>
-                            {item.amount}
-                          </span>
-                        )}
-                      </div>
-                      <span style={{ fontSize: 10, color: '#9A9C9F' }}>{item.groupLabel}</span>
-                    </div>
-                  </div>
-
-                  <span style={{ fontSize: 9, fontFamily: 'JetBrains Mono, monospace', color: '#9A9C9F', textTransform: 'uppercase' }}>
-                    {item.groupKey}
-                  </span>
-                </div>
+                  <span>{p}</span>
+                  <ArrowRight size={12} style={{ color: '#C4A068', flexShrink: 0 }} />
+                </button>
               ))}
             </div>
-          </div>
 
-          {/* Orbit Intelligence & Inactive Plan Advisor */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div style={{ background: '#FFFFFF', border: '1px solid #E5E3DC', borderRadius: 14, padding: '18px 20px', borderLeft: '3px solid #5B5CE2' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
-                <Sparkles size={13} style={{ color: '#5B5CE2' }} />
-                <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#5B5CE2', fontFamily: 'Inter, sans-serif' }}>
-                  Orbit Life Synthesis
-                </span>
+            {/* Recent Conversation Preview */}
+            {messages.length > 0 && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 200, overflowY: 'auto', padding: '12px 14px', borderRadius: 10, background: 'rgba(12, 7, 5, 0.72)', border: '1px solid rgba(196, 160, 104, 0.2)' }}>
+                {messages.slice(-2).map((m) => (
+                  <div key={m.id} style={{ fontSize: 13, color: m.sender === 'user' ? '#E6CB97' : '#FBF7ED', lineHeight: 1.5 }}>
+                    <strong style={{ fontFamily: 'var(--font-mono)', fontSize: 10, textTransform: 'uppercase', marginRight: 8, color: '#C4A068' }}>
+                      {m.sender === 'user' ? 'You' : 'Orbit'}
+                    </strong>
+                    <span>{m.text.length > 240 ? `${m.text.slice(0, 240)}…` : m.text}</span>
+                    {m.sources && m.sources.length > 0 && (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
+                        {m.sources.map((src, idx) => (
+                          <Link
+                            key={`${src.document_id}-${idx}`}
+                            href={src.navigation_target || `/documents?highlight=${src.document_id}`}
+                            style={{ fontSize: 11, color: '#E6CB97', background: 'rgba(196, 160, 104, 0.16)', padding: '2px 8px', borderRadius: 6, textDecoration: 'none' }}
+                          >
+                            {src.document_title}
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
+                {isThinking && <div style={{ fontSize: 12, color: '#C4A068', fontFamily: 'var(--font-mono)' }}>Orbit AI is thinking…</div>}
               </div>
-              <p style={{ fontFamily: 'DM Serif Display, serif', fontSize: 15, color: '#17181C', marginBottom: 6 }}>
-                Your week in perspective
-              </p>
-              <p style={{ fontSize: 12, color: '#5C5E66', lineHeight: 1.65, marginBottom: 12 }}>
-                You have logged <strong>{memories.length} life milestones</strong>. Electricity billing is due tomorrow (₹4,230), and your passport renewal window is in 18 days.
-              </p>
-              <button
-                onClick={() => router.push('/chat')}
-                style={{ fontSize: 11, fontWeight: 600, color: '#5B5CE2', background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, fontFamily: 'Inter, sans-serif' }}
-              >
-                Ask Orbit about your life <ArrowRight size={11} />
+            )}
+
+            {/* Working Question Input */}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleOrbitSubmit();
+              }}
+              style={{ display: 'flex', gap: 10, alignItems: 'center', background: '#0C0705', border: '1px solid rgba(196, 160, 104, 0.35)', borderRadius: 10, padding: '8px 12px' }}
+            >
+              <input
+                ref={orbitInputRef}
+                type="text"
+                value={orbitPrompt}
+                disabled={isThinking}
+                onChange={(e) => setOrbitPrompt(e.target.value)}
+                placeholder="Ask Orbit AI about your documents, reminders, memories, or finances…"
+                aria-label="Ask Orbit AI"
+                style={{ flex: 1, background: 'transparent', border: 'none', color: '#FBF7ED', fontSize: 13.5, outline: 'none' }}
+              />
+              <button type="submit" disabled={!orbitPrompt.trim() || isThinking} className="ls-btn-gold" style={{ padding: '8px 14px' }}>
+                <span>{isThinking ? 'Thinking…' : 'Ask'}</span>
+                <Send size={13} />
               </button>
+            </form>
+          </section>
+
+          {/* 7. HOUSEHOLD DIGITAL TWIN + SMART LIFE WIDGETS */}
+          <section aria-label="Household Twin and Smart Life Widgets" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+            {/* Interactive Household Twin */}
+            <div className="ls-film-hero" style={{ padding: 'clamp(20px, 3vw, 28px)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 14, marginBottom: 16 }}>
+                <div>
+                  <div className="lg-meta-label" style={{ color: '#C4A068' }}>HOUSEHOLD ENERGY &amp; DIGITAL TWIN</div>
+                  <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(1.45rem, 2.2vw, 1.9rem)', fontWeight: 600, color: '#FBF7ED', margin: '4px 0 0' }}>
+                    Interactive Cutaway Household Twin
+                  </h2>
+                </div>
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                  <ProvenanceBadge origin={modified?.data_origin || 'SIMULATED'} />
+                  {!isMobile && (
+                    <div style={{ display: 'inline-flex', background: 'rgba(251, 247, 237, 0.08)', borderRadius: 8, padding: 3 }}>
+                      <button type="button" onClick={() => setTwinViewMode('3d')} style={{ padding: '5px 10px', borderRadius: 6, border: 'none', background: twinViewMode === '3d' ? '#C4A068' : 'transparent', color: twinViewMode === '3d' ? '#18100B' : '#D8CBB2', fontSize: 11.5, fontWeight: 700, cursor: 'pointer' }}>3D</button>
+                      <button type="button" onClick={() => setTwinViewMode('2d')} style={{ padding: '5px 10px', borderRadius: 6, border: 'none', background: twinViewMode === '2d' ? '#C4A068' : 'transparent', color: twinViewMode === '2d' ? '#18100B' : '#D8CBB2', fontSize: 11.5, fontWeight: 700, cursor: 'pointer' }}>2D</button>
+                    </div>
+                  )}
+                  <button type="button" onClick={() => router.push('/twin')} className="ls-btn-gold" style={{ padding: '8px 14px' }}>
+                    <span>Open Twin</span>
+                    <ArrowUpRight size={14} />
+                  </button>
+                </div>
+              </div>
+
+              <div className="lg-twin-workspace-grid">
+                <div style={{ minWidth: 0 }}>
+                  {!isMobile && twinViewMode === '3d' && rooms.length > 0 ? (
+                    <House3DCanvas
+                      rooms={rooms}
+                      appliances={appliances}
+                      selectedRoomName={activeRoomObj?.name || null}
+                      selectedApplianceId={selectedApplianceId}
+                      onSelectRoom={(rm) => { setSelectedRoom(rm); setSelectedApplianceId(null); }}
+                      onSelectAppliance={(appId) => setSelectedApplianceId(appId)}
+                      height={360}
+                    />
+                  ) : (
+                    <div style={{ background: '#0C0705', border: '1px solid rgba(196, 160, 104, 0.25)', borderRadius: 12, padding: 16, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10 }}>
+                      {rooms.length === 0 ? (
+                        <div style={{ color: '#D8CBB2', fontSize: 13 }}>Open Household Twin to configure your rooms and appliances.</div>
+                      ) : rooms.map((rm: any) => (
+                        <button
+                          key={rm.id}
+                          type="button"
+                          onClick={() => setSelectedRoom(rm.name)}
+                          style={{ textAlign: 'left', padding: 12, borderRadius: 8, background: activeRoomObj?.name === rm.name ? 'rgba(196, 160, 104, 0.18)' : 'rgba(251, 247, 237, 0.04)', border: '1px solid rgba(196, 160, 104, 0.25)', color: '#FBF7ED', cursor: 'pointer' }}
+                        >
+                          <div style={{ fontSize: 13, fontWeight: 700 }}>{rm.name}</div>
+                          <div style={{ fontSize: 11.5, fontFamily: 'var(--font-mono)', color: '#E6CB97', marginTop: 4 }}>{rm.monthly_kwh} kWh</div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div style={{ background: 'rgba(12, 7, 5, 0.65)', border: '1px solid rgba(196, 160, 104, 0.22)', borderRadius: 12, padding: 18, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 12 }}>
+                  <div>
+                    <div className="lg-meta-label" style={{ color: '#C4A068', marginBottom: 8 }}>ROOM INSPECTOR</div>
+                    <div style={{ fontFamily: 'var(--font-display)', fontSize: 20, color: '#FBF7ED' }}>{activeRoomObj?.name || 'Household'}</div>
+                    <div style={{ fontSize: 12.5, color: '#D8CBB2', marginTop: 2 }}>
+                      {activeRoomObj ? `${activeRoomObj.monthly_kwh} kWh/mo (${activeRoomObj.share_pct}% share)` : `${monthlyKwh} kWh/mo`}
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12 }}>
+                      {activeRoomApps.slice(0, 3).map((app: any) => (
+                        <div key={app.id} style={{ padding: '9px 12px', borderRadius: 8, background: '#18100B', border: '1px solid rgba(196, 160, 104, 0.18)', display: 'flex', justifyContent: 'space-between', fontSize: 12.5, color: '#FBF7ED' }}>
+                          <span>{app.name}</span>
+                          <span style={{ fontFamily: 'var(--font-mono)', color: '#E6CB97' }}>{app.monthly_kwh} kWh</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <button type="button" onClick={() => router.push('/analytics')} className="ls-btn-secondary" style={{ width: '100%' }}>
+                    <span>Open Energy Analytics</span>
+                    <ArrowRight size={14} />
+                  </button>
+                </div>
+              </div>
             </div>
 
-            {/* Inactive Plan */}
-            <div style={{ background: '#FDF3E3', border: '1px solid rgba(212,146,42,0.35)', borderRadius: 14, padding: '14px 18px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
-                <AlertTriangle size={12} style={{ color: '#D4922A' }} />
-                <span style={{ fontSize: 9, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#D4922A', fontFamily: 'Inter, sans-serif' }}>
-                  Subscription Review
-                </span>
+            {/* 5 Compact Smart Life Widgets Grid */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16 }}>
+              {/* Widget 1: Upcoming Reminders */}
+              <div className="lg-card-light" style={{ padding: 20, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 12 }}>
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                    <span className="lg-meta-label" style={{ color: '#963B2D' }}>UPCOMING REMINDERS</span>
+                    <Calendar size={15} style={{ color: '#963B2D' }} />
+                  </div>
+                  {remindersList.filter((r) => r.status !== 'completed').slice(0, 3).map((rem) => (
+                    <button key={rem.id} type="button" onClick={() => router.push('/upcoming')} style={{ width: '100%', textAlign: 'left', padding: '7px 0', background: 'none', border: 'none', borderBottom: '1px solid rgba(110, 82, 52, 0.12)', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 13, color: '#18100B' }}>
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 600 }}>{rem.title}</span>
+                      <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: '#6F5F4A', flexShrink: 0 }}>{new Date(rem.due_date).toLocaleDateString()}</span>
+                    </button>
+                  ))}
+                  {remindersList.filter((r) => r.status !== 'completed').length === 0 && (
+                    <p style={{ fontSize: 13, color: '#6F5F4A', margin: 0 }}>No pending reminders.</p>
+                  )}
+                </div>
+                <button type="button" onClick={() => router.push('/upcoming')} className="ls-btn-secondary" style={{ width: '100%' }}>
+                  <span>Open Reminders</span>
+                  <ArrowRight size={13} />
+                </button>
               </div>
-              <p style={{ fontSize: 11, color: '#17181C', lineHeight: 1.6, marginBottom: 8 }}>
-                Adobe Creative Cloud hasn&apos;t been active in 45 days. Cancel to save <strong>₹15,588/year</strong>.
-              </p>
-              <button
-                onClick={() => router.push('/subscriptions')}
-                style={{ fontSize: 10, fontWeight: 700, color: '#D4922A', background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 3, fontFamily: 'Inter, sans-serif' }}
-              >
-                Review Subscription <ArrowRight size={10} />
-              </button>
-            </div>
-          </div>
 
+              {/* Widget 2: Subscription Renewals */}
+              <div className="lg-card-light" style={{ padding: 20, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 12 }}>
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                    <span className="lg-meta-label" style={{ color: '#9A6324' }}>SUBSCRIPTIONS</span>
+                    <CreditCard size={15} style={{ color: '#9A6324' }} />
+                  </div>
+                  {activeSubs.slice(0, 3).map((sub) => (
+                    <button key={sub.id} type="button" onClick={() => router.push('/subscriptions')} style={{ width: '100%', textAlign: 'left', padding: '7px 0', background: 'none', border: 'none', borderBottom: '1px solid rgba(110, 82, 52, 0.12)', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 13, color: '#18100B' }}>
+                      <span style={{ fontWeight: 600 }}>{sub.name}</span>
+                      <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: '#9A6324' }}>₹{Number(sub.monthly_amount).toLocaleString('en-IN')}</span>
+                    </button>
+                  ))}
+                  {activeSubs.length === 0 && (
+                    <p style={{ fontSize: 13, color: '#6F5F4A', margin: 0 }}>No active subscriptions tracked.</p>
+                  )}
+                </div>
+                <button type="button" onClick={() => router.push('/subscriptions')} className="ls-btn-secondary" style={{ width: '100%' }}>
+                  <span>Manage Subscriptions</span>
+                  <ArrowRight size={13} />
+                </button>
+              </div>
+
+              {/* Widget 3: Safe-to-Save */}
+              <div className="lg-card-light" style={{ padding: 20, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 12 }}>
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                    <span className="lg-meta-label" style={{ color: '#2F5D46' }}>SAFE-TO-SAVE</span>
+                    <PiggyBank size={15} style={{ color: '#2F5D46' }} />
+                  </div>
+                  <div style={{ fontFamily: 'var(--font-mono)', fontSize: 24, fontWeight: 700, color: '#18100B' }}>
+                    ₹{Math.round(safeToSaveInr).toLocaleString('en-IN')}<span style={{ fontSize: 12, color: '#6F5F4A' }}>/mo</span>
+                  </div>
+                  <p style={{ fontFamily: 'var(--font-prose)', fontSize: 12.5, color: '#6F5F4A', margin: '6px 0 0' }}>
+                    {financeData ? `Reserve target: ₹${Math.round(financeData.emergency_reserve_target_inr ?? 0).toLocaleString('en-IN')}` : 'Configure your financial profile to compute Safe-to-Save.'}
+                  </p>
+                </div>
+                <button type="button" onClick={() => router.push('/safe-to-save')} className="ls-btn-secondary" style={{ width: '100%' }}>
+                  <span>Open Safe-to-Save</span>
+                  <ArrowRight size={13} />
+                </button>
+              </div>
+
+              {/* Widget 4: Circles Activity */}
+              <div className="lg-card-light" style={{ padding: 20, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 12 }}>
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                    <span className="lg-meta-label" style={{ color: '#9C7A47' }}>CIRCLES &amp; CONNECT</span>
+                    <Users size={15} style={{ color: '#9C7A47' }} />
+                  </div>
+                  {circlesList.slice(0, 3).map((c) => (
+                    <button key={c.id} type="button" onClick={() => router.push('/circles')} style={{ width: '100%', textAlign: 'left', padding: '7px 0', background: 'none', border: 'none', borderBottom: '1px solid rgba(110, 82, 52, 0.12)', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 13, color: '#18100B' }}>
+                      <span style={{ fontWeight: 600 }}>{c.name}</span>
+                      <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: '#6F5F4A' }}>{c.members?.length ?? 0} members</span>
+                    </button>
+                  ))}
+                  {circlesList.length === 0 && (
+                    <p style={{ fontSize: 13, color: '#6F5F4A', margin: 0 }}>No shared circles yet.</p>
+                  )}
+                </div>
+                <button type="button" onClick={() => router.push('/circles')} className="ls-btn-secondary" style={{ width: '100%' }}>
+                  <span>Open Circles</span>
+                  <ArrowRight size={13} />
+                </button>
+              </div>
+
+              {/* Widget 5: ReHome Listings */}
+              <div className="lg-card-light" style={{ padding: 20, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 12 }}>
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                    <span className="lg-meta-label" style={{ color: '#963B2D' }}>REHOME MARKETPLACE</span>
+                    <Repeat size={15} style={{ color: '#963B2D' }} />
+                  </div>
+                  {rehomeList.slice(0, 3).map((item) => (
+                    <button key={item.id} type="button" onClick={() => router.push('/rehome')} style={{ width: '100%', textAlign: 'left', padding: '7px 0', background: 'none', border: 'none', borderBottom: '1px solid rgba(110, 82, 52, 0.12)', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 13, color: '#18100B' }}>
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 600 }}>{item.title}</span>
+                      <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: '#9C7A47', flexShrink: 0 }}>{item.activity_type}</span>
+                    </button>
+                  ))}
+                  {rehomeList.length === 0 && (
+                    <p style={{ fontSize: 13, color: '#6F5F4A', margin: 0 }}>No ReHome listings yet.</p>
+                  )}
+                </div>
+                <button type="button" onClick={() => router.push('/rehome')} className="ls-btn-secondary" style={{ width: '100%' }}>
+                  <span>Open ReHome</span>
+                  <ArrowRight size={13} />
+                </button>
+              </div>
+            </div>
+          </section>
         </div>
+      </CinematicPage>
 
-      </motion.div>
+      {/* Existing AddActionSheet for Quick Actions */}
+      <AddActionSheet isOpen={isAddSheetOpen} onClose={() => setIsAddSheetOpen(false)} />
     </AppShell>
   );
 }

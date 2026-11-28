@@ -32,12 +32,12 @@ export default function DocumentCard({ doc }: DocumentCardProps) {
       onClick={() => setOpenedDoc(doc)}
       className={`rounded-3xl p-5 border transition-all duration-300 cursor-pointer text-left shadow-xs flex flex-col justify-between h-56 font-sans relative overflow-hidden group ${
         isPassport
-          ? 'bg-[#1C2430] text-white border-[#2D3748] hover:border-[#5B5CE2]'
+          ? 'bg-[#1C2430] text-white border-[#2D3748] hover:border-[#9C7A47]'
           : isUtility
           ? 'bg-white border-[#E5E3DC] hover:border-[#E98291]'
           : isWarranty
           ? 'bg-white border-[#E5E3DC] hover:border-[#E9A23B]'
-          : 'bg-white border-[#E5E3DC] hover:border-[#5B5CE2]'
+          : 'bg-white border-[#E5E3DC] hover:border-[#9C7A47]'
       } ${isMatched ? 'opacity-100' : 'opacity-25'}`}
     >
       {/* Top Header */}
@@ -51,7 +51,7 @@ export default function DocumentCard({ doc }: DocumentCardProps) {
                 ? 'bg-[#FBE8EB] text-[#E98291]'
                 : isWarranty
                 ? 'bg-[#FFF2D9] text-[#E9A23B]'
-                : 'bg-[#E8E7FF] text-[#5B5CE2]'
+                : 'bg-[#E8E7FF] text-[#9C7A47]'
             }`}>
               {isPassport ? <Shield size={14} /> : isUtility ? <Receipt size={14} /> : isTravel ? <Plane size={14} /> : <FileText size={14} />}
             </span>
@@ -86,7 +86,7 @@ export default function DocumentCard({ doc }: DocumentCardProps) {
         </div>
 
         <span className={`font-semibold flex items-center gap-0.5 shrink-0 group-hover:translate-x-0.5 transition-transform ${
-          isPassport ? 'text-[#E8E7FF]' : 'text-[#5B5CE2]'
+          isPassport ? 'text-[#E8E7FF]' : 'text-[#9C7A47]'
         }`}>
           <span>Inspect</span>
           <ArrowRight size={11} />

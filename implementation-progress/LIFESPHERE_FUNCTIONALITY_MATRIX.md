@@ -1,0 +1,14 @@
+# LifeSphere — Functionality Matrix
+
+| Feature | Status | Frontend Route & Components | API Endpoint & Backend Service | DB Table / Storage | Auth Required | Persists Data? | Actual Blockers |
+|---|---|---|---|---|---|---|---|
+| **User Registration & Login** | **A. WORKING END-TO-END** | `/login` (`useAuthStore`) | `POST /auth/register`, `POST /auth/login`, `GET /auth/me` (`routers/auth.py`) | `users` | Yes (JWT) | Yes | None |
+| **Document Vault & OCR + RAG** | **A. WORKING END-TO-END** | `/documents` (`DocumentsVault`, `DocumentViewer`, `UploadPortal`) | `GET/POST /documents` (`ocr_service.py`, `storage_service.py`, `rag_service.py`) | `documents`, `document_chunks`, Supabase `documents` private bucket | Yes | Yes | None |
+| **LifeStream, Photos & Memory Graph** | **A. WORKING END-TO-END** | `/timeline`, `/photos`, `/graph`, `/dashboard` | `/timeline`, `/photos`, `/dashboard`, `/sentiment/trends` | `memory_events`, `photos`, `sentiment_logs` | Yes | Yes | None |
+| **Adaptive Household Twin & GRIDMIND** | **A. WORKING END-TO-END** | `/twin`, `/analytics` (`House3DCanvas`, `LifeGridPrimitives`) | `/lifegrid/presets`, `/overview`, `/simulate`, `/calibrate`, `/optimize`, `/explain`, `/appliances`, `/tariffs` | `households`, `rooms`, `appliances`, `tariff_configurations`, `calibration_runs`, `utility_records` | Optional for demo presets; Yes for household writes | Yes (for authenticated household) | ESP32 stream uses `SIMULATED_DEMO_STREAM` until hardware posts |
+| **Orbit AI Co-Pilot** | **B. PARTIALLY WORKING** | `/chat`, `Spotlight.tsx` (`useOrbitStore`) | `POST /chat/query`, `POST /lifegrid/explain` | `document_chunks` | Optional for Twin explain; Yes for `/chat/query` | No chat history table | Hydration timestamp mismatch in `useOrbitStore.ts` |
+| **Safe-to-Save Financial Engine** | **B. PARTIALLY WORKING** | `/safe-to-save` | `GET /lifegrid/safe-to-save` | Reads `households` / `appliances` via Twin | Optional | No (recomputes from defaults + sliders) | Needs `budgets` & `savings_goals` DB tables + CRUD |
+| **Space Intelligence** | **C. UI / DEMO ONLY** | `/space` | `GET /lifegrid/space-inventory` | None | Optional | No (local React state) | Needs `space_items`, `storage_boxes` tables + photo recognition pipeline |
+| **LifeSphere Connect** | **C. UI / DEMO ONLY** | `/connect` | `GET /lifegrid/connect-state` | None | Optional | No (local React state) | Needs `connect_threads`, `connect_messages`, `shared_album_refs` tables + ACLs |
+| **FaceMatch Memories** | **C. UI / DEMO ONLY** | `/connect#facematch` | `GET /lifegrid/connect-state` | None | Optional | No | Not connected to a face-embedding ML model; no backend consent/deletion enforcement |
+| **ReHome Marketplace** | **C. UI / DEMO ONLY** | `/rehome` | `GET /lifegrid/rehome-listings` | None | Optional | No (local React state) | Needs `rehome_listings`, `rehome_reports` tables + moderation/lifecycle endpoints |

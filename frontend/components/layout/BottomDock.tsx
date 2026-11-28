@@ -38,7 +38,7 @@ export default function BottomDock({ activeTab: propActiveTab }: BottomDockProps
   return (
     <>
       {/* ─── Mobile Bottom Navigation (Matching Reference) ─── */}
-      <nav aria-label="Mobile Navigation" className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-xl border-t border-[#E5E3DC] px-4 py-2 pb-safe shadow-[0_-4px_24px_rgba(23,24,28,0.06)] font-sans">
+      <nav aria-label="Mobile Navigation" className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#18100B]/95 backdrop-blur-xl border-t border-[#C4A068]/25 px-4 py-2 pb-safe shadow-[0_-4px_24px_rgba(12,7,5,0.45)] font-sans">
         <div className="flex items-center justify-around max-w-md mx-auto relative">
           
           {/* Left Items (Home, Memories) */}
@@ -54,11 +54,11 @@ export default function BottomDock({ activeTab: propActiveTab }: BottomDockProps
                 <Icon
                   size={20}
                   className={`transition-colors ${
-                    isActive ? 'text-[#5B5CE2]' : 'text-[#6B6D73]'
+                    isActive ? 'text-[#C4A068]' : 'text-[#D8CBB2]'
                   }`}
                 />
                 <span className={`text-[10px] mt-1 font-medium ${
-                  isActive ? 'text-[#5B5CE2] font-semibold' : 'text-[#6B6D73]'
+                  isActive ? 'text-[#C4A068] font-semibold' : 'text-[#D8CBB2]'
                 }`}>
                   {item.label}
                 </span>
@@ -71,7 +71,7 @@ export default function BottomDock({ activeTab: propActiveTab }: BottomDockProps
             <motion.button
               whileTap={{ scale: 0.92 }}
               onClick={() => setIsAddOpen(true)}
-              className="w-12 h-12 rounded-full bg-[#5B5CE2] text-white flex items-center justify-center shadow-[0_4px_16px_rgba(91,92,226,0.38)] cursor-pointer ring-4 ring-[#F7F6F2]"
+              className="w-12 h-12 rounded-full bg-[#C4A068] text-[#18100B] flex items-center justify-center shadow-[0_4px_16px_rgba(196,160,104,0.42)] cursor-pointer ring-4 ring-[#18100B]"
               aria-label="Add to LifeSphere"
             >
               <Plus size={22} strokeWidth={2.5} />
@@ -91,11 +91,11 @@ export default function BottomDock({ activeTab: propActiveTab }: BottomDockProps
                 <Icon
                   size={20}
                   className={`transition-colors ${
-                    isActive ? 'text-[#5B5CE2]' : 'text-[#6B6D73]'
+                    isActive ? 'text-[#C4A068]' : 'text-[#D8CBB2]'
                   }`}
                 />
                 <span className={`text-[10px] mt-1 font-medium ${
-                  isActive ? 'text-[#5B5CE2] font-semibold' : 'text-[#6B6D73]'
+                  isActive ? 'text-[#C4A068] font-semibold' : 'text-[#D8CBB2]'
                 }`}>
                   {item.label}
                 </span>

@@ -8,7 +8,7 @@ import { LoadingIndicator } from '@/components/ui/HudElements';
 
 const LifeStream = dynamic(() => import('@/components/timeline/LifeStream'), {
   ssr: false,
-  loading: () => <div className="p-12 text-center text-sm font-medium text-[#6B6D73]">Loading timeline stories…</div>
+  loading: () => <LoadingIndicator label="Loading timeline stories…" />
 });
 
 export default function TimelinePage() {

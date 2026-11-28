@@ -41,37 +41,69 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-[#F7F6F2] font-sans">
+    <div
+      className="min-h-screen flex items-center justify-center p-4 font-sans"
+      style={{
+        background: 'radial-gradient(circle at 50% 35%, #2c1c10 0%, #18100B 58%, #0C0705 100%)',
+      }}
+    >
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4 }}
-        className="w-full max-w-md bg-white border border-[#E5E3DC] rounded-3xl p-8 shadow-xl space-y-6"
+        transition={{ duration: 0.45 }}
+        className="w-full max-w-md rounded-2xl p-8 space-y-6"
+        style={{
+          background: '#F5EFE2',
+          border: '1px solid rgba(196, 160, 104, 0.42)',
+          boxShadow: '0 28px 70px rgba(12, 7, 5, 0.72)',
+        }}
       >
         {/* Header */}
         <div className="text-center space-y-2">
-          <div className="w-12 h-12 rounded-2xl bg-[#E8E7FF] flex items-center justify-center mx-auto mb-3">
-            <Sparkles className="w-6 h-6 text-[#5B5CE2]" />
+          <div
+            className="w-12 h-12 rounded-xl flex items-center justify-center mx-auto mb-3"
+            style={{
+              background: 'radial-gradient(circle at 35% 30%, #F3DDAE, #C4A068 55%, #6B4A1E)',
+              boxShadow: '0 0 24px rgba(196, 160, 104, 0.42)',
+            }}
+          >
+            <Sparkles className="w-6 h-6 text-[#18100B]" />
           </div>
-          <h1 className="text-2xl font-serif font-bold text-[#17181C]">
-            {mode === 'login' ? 'Welcome Back to LifeSphere' : 'Create LifeSphere Account'}
+          <div
+            className="text-[10px] font-bold uppercase tracking-widest"
+            style={{ fontFamily: 'var(--font-mono)', color: '#9C7A47' }}
+          >
+            LifeSphere • Personal Life Operating System
+          </div>
+          <h1
+            className="text-3xl font-semibold text-[#18100B]"
+            style={{ fontFamily: 'var(--font-display)' }}
+          >
+            {mode === 'login' ? 'Welcome Back to LifeSphere' : 'Create Your LifeSphere Archive'}
           </h1>
-          <p className="text-xs text-[#6B6D73]">
-            {mode === 'login'
-              ? 'Sign in to access your personal memory network & Orbit AI'
-              : 'Connect your life memories, documents & subscriptions'}
+          <p
+            className="text-xs text-[#6F5F4A] leading-relaxed"
+            style={{ fontFamily: 'var(--font-prose)' }}
+          >
+            Your life, kept like a library — uniting memories, documents, finances, and household intelligence.
           </p>
         </div>
 
         {/* Mode Toggle */}
-        <div className="grid grid-cols-2 p-1 bg-[#F7F6F2] border border-[#E5E3DC] rounded-xl text-xs font-semibold">
+        <div
+          className="grid grid-cols-2 p-1 rounded-lg text-xs font-semibold"
+          style={{
+            background: '#EFE6D4',
+            border: '1px solid rgba(110, 82, 52, 0.22)',
+          }}
+        >
           <button
             type="button"
             onClick={() => { setMode('login'); clearError(); }}
-            className={`py-2 rounded-lg transition-all ${
+            className={`py-2 rounded-md transition-all cursor-pointer ${
               mode === 'login'
-                ? 'bg-white text-[#17181C] shadow-xs'
-                : 'text-[#6B6D73] hover:text-[#17181C]'
+                ? 'bg-[#18100B] text-[#FBF7ED] shadow-xs'
+                : 'text-[#6F5F4A] hover:text-[#18100B]'
             }`}
           >
             Sign In
@@ -79,10 +111,10 @@ export default function LoginPage() {
           <button
             type="button"
             onClick={() => { setMode('register'); clearError(); }}
-            className={`py-2 rounded-lg transition-all ${
+            className={`py-2 rounded-md transition-all cursor-pointer ${
               mode === 'register'
-                ? 'bg-white text-[#17181C] shadow-xs'
-                : 'text-[#6B6D73] hover:text-[#17181C]'
+                ? 'bg-[#18100B] text-[#FBF7ED] shadow-xs'
+                : 'text-[#6F5F4A] hover:text-[#18100B]'
             }`}
           >
             Create Account
@@ -91,7 +123,7 @@ export default function LoginPage() {
 
         {/* Error message alert */}
         {error && (
-          <div className="p-3.5 rounded-xl bg-[#FFF0F0] border border-[#FCA5A5] text-xs text-[#DC2626] font-medium">
+          <div className="p-3.5 rounded-lg bg-[#FDF2F0] border border-[#963B2D]/40 text-xs text-[#963B2D] font-medium">
             {error}
           </div>
         )}
@@ -100,47 +132,47 @@ export default function LoginPage() {
         <form onSubmit={handleSubmit} className="space-y-4">
           {mode === 'register' && (
             <div className="space-y-1">
-              <label className="text-[11px] font-bold uppercase tracking-wider text-[#6B6D73]">Full Name</label>
-              <div className="flex items-center gap-2 px-3.5 py-2.5 bg-white border border-[#E5E3DC] rounded-xl focus-within:border-[#5B5CE2]">
-                <User size={15} className="text-[#9A9C9F]" />
+              <label className="text-[11px] font-bold uppercase tracking-wider text-[#6F5F4A]">Full Name</label>
+              <div className="flex items-center gap-2 px-3.5 py-2.5 bg-[#FBF7ED] border border-[rgba(110,82,52,0.24)] rounded-lg focus-within:border-[#9C7A47]">
+                <User size={15} className="text-[#9C7A47]" />
                 <input
                   type="text"
                   required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Jane Doe"
-                  className="w-full text-xs text-[#17181C] bg-transparent focus:outline-none"
+                  className="w-full text-xs text-[#18100B] bg-transparent focus:outline-none"
                 />
               </div>
             </div>
           )}
 
           <div className="space-y-1">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-[#6B6D73]">Email Address</label>
-            <div className="flex items-center gap-2 px-3.5 py-2.5 bg-white border border-[#E5E3DC] rounded-xl focus-within:border-[#5B5CE2]">
-              <Mail size={15} className="text-[#9A9C9F]" />
+            <label className="text-[11px] font-bold uppercase tracking-wider text-[#6F5F4A]">Email Address</label>
+            <div className="flex items-center gap-2 px-3.5 py-2.5 bg-[#FBF7ED] border border-[rgba(110,82,52,0.24)] rounded-lg focus-within:border-[#9C7A47]">
+              <Mail size={15} className="text-[#9C7A47]" />
               <input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="w-full text-xs text-[#17181C] bg-transparent focus:outline-none"
+                className="w-full text-xs text-[#18100B] bg-transparent focus:outline-none"
               />
             </div>
           </div>
 
           <div className="space-y-1">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-[#6B6D73]">Password</label>
-            <div className="flex items-center gap-2 px-3.5 py-2.5 bg-white border border-[#E5E3DC] rounded-xl focus-within:border-[#5B5CE2]">
-              <Lock size={15} className="text-[#9A9C9F]" />
+            <label className="text-[11px] font-bold uppercase tracking-wider text-[#6F5F4A]">Password</label>
+            <div className="flex items-center gap-2 px-3.5 py-2.5 bg-[#FBF7ED] border border-[rgba(110,82,52,0.24)] rounded-lg focus-within:border-[#9C7A47]">
+              <Lock size={15} className="text-[#9C7A47]" />
               <input
                 type="password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full text-xs text-[#17181C] bg-transparent focus:outline-none"
+                className="w-full text-xs text-[#18100B] bg-transparent focus:outline-none"
               />
             </div>
           </div>
@@ -148,22 +180,22 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full py-3 rounded-xl bg-[#5B5CE2] hover:bg-[#4A4BC9] text-white text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-2 disabled:opacity-50"
+            className="w-full py-3 rounded-lg bg-[#18100B] hover:bg-[#241912] text-[#FBF7ED] border border-[#C4A068]/50 text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
           >
             <span>{isLoading ? 'Authenticating...' : mode === 'login' ? 'Sign In to LifeSphere' : 'Create Account'}</span>
-            <ArrowRight size={14} />
+            <ArrowRight size={14} className="text-[#C4A068]" />
           </button>
         </form>
 
         {/* Demo login option */}
-        <div className="pt-2 border-t border-[#E5E3DC] text-center">
+        <div className="pt-3 border-t border-[rgba(110,82,52,0.18)] text-center">
           <button
             type="button"
             onClick={handleDemoLogin}
             disabled={isLoading}
-            className="w-full py-2.5 rounded-xl bg-[#F7F6F2] hover:bg-[#E8E7FF] text-[#5B5CE2] text-xs font-semibold border border-[#E5E3DC] transition-all flex items-center justify-center gap-1.5"
+            className="w-full py-2.5 rounded-lg bg-[#FBF7ED] hover:bg-[#EFE6D4] text-[#18100B] text-xs font-semibold border border-[rgba(110,82,52,0.26)] transition-all flex items-center justify-center gap-1.5 cursor-pointer"
           >
-            <ShieldCheck size={14} />
+            <ShieldCheck size={14} className="text-[#9C7A47]" />
             <span>Use Demo Account (test@lifesphere.ai)</span>
           </button>
         </div>

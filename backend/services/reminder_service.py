@@ -17,23 +17,40 @@ class ReminderService:
         """
         Retrieves all active reminders for a user, optionally filtering by status.
         """
-        query = db.query(Reminder).filter(Reminder.user_id == user_id)
+        query = db.query(Reminder).filter(
+            Reminder.user_id == user_id,
+            Reminder.deleted_at == None
+        )
         if status:
-            query = query.filter(Reminder.status == status)
+            status_val = status.value if hasattr(status, "value") else str(status)
+            query = query.filter(Reminder.status == status_val)
         return query.order_by(Reminder.due_date.asc()).all()
 
     @staticmethod
-    def create_reminder(payload: ReminderCreate, db: Session) -> Reminder:
+    def create_reminder(
+        payload: ReminderCreate,
+        db: Session,
+        user_id: Optional[uuid.UUID] = None
+    ) -> Reminder:
         """
         Manually creates a new reminder.
         """
+        resolved_user_id = user_id or payload.user_id
+        if not resolved_user_id:
+            raise ValueError("user_id is required to create a reminder.")
+        rem_type = payload.reminder_type.value if hasattr(payload.reminder_type, "value") else str(payload.reminder_type)
+        rem_status = (
+            payload.status.value
+            if payload.status is not None and hasattr(payload.status, "value")
+            else str(payload.status or ReminderStatus.PENDING.value)
+        )
         db_reminder = Reminder(
-            user_id=payload.user_id,
+            user_id=resolved_user_id,
             document_id=payload.document_id,
             title=payload.title,
-            reminder_type=payload.reminder_type,
+            reminder_type=rem_type,
             due_date=payload.due_date,
-            status=payload.status or ReminderStatus.PENDING
+            status=rem_status
         )
         db.add(db_reminder)
         db.commit()
@@ -41,20 +58,30 @@ class ReminderService:
         return db_reminder
 
     @staticmethod
-    def update_reminder(reminder_id: uuid.UUID, payload: ReminderUpdate, db: Session) -> Reminder:
+    def update_reminder(
+        reminder_id: uuid.UUID,
+        payload: ReminderUpdate,
+        db: Session,
+        user_id: Optional[uuid.UUID] = None
+    ) -> Reminder:
         """
         Updates an existing reminder (e.g. marking it as completed or snoozing).
         """
-        db_reminder = db.query(Reminder).filter(Reminder.id == reminder_id).first()
+        db_reminder = db.query(Reminder).filter(
+            Reminder.id == reminder_id,
+            Reminder.deleted_at == None
+        ).first()
         if not db_reminder:
             raise ValueError(f"Reminder with ID {reminder_id} not found.")
+        if user_id is not None and db_reminder.user_id != user_id:
+            raise PermissionError("Not authorized to update this reminder.")
 
         if payload.title is not None:
             db_reminder.title = payload.title
         if payload.due_date is not None:
             db_reminder.due_date = payload.due_date
         if payload.status is not None:
-            db_reminder.status = payload.status
+            db_reminder.status = payload.status.value if hasattr(payload.status, "value") else str(payload.status)
 
         db_reminder.updated_at = datetime.datetime.now(datetime.timezone.utc)
         db.commit()
@@ -62,14 +89,23 @@ class ReminderService:
         return db_reminder
 
     @staticmethod
-    def delete_reminder(reminder_id: uuid.UUID, db: Session) -> bool:
+    def delete_reminder(
+        reminder_id: uuid.UUID,
+        db: Session,
+        user_id: Optional[uuid.UUID] = None
+    ) -> bool:
         """
         Deletes a reminder from the database.
         """
-        db_reminder = db.query(Reminder).filter(Reminder.id == reminder_id).first()
+        db_reminder = db.query(Reminder).filter(
+            Reminder.id == reminder_id,
+            Reminder.deleted_at == None
+        ).first()
         if not db_reminder:
             return False
-        db.delete(db_reminder)
+        if user_id is not None and db_reminder.user_id != user_id:
+            raise PermissionError("Not authorized to delete this reminder.")
+        db_reminder.deleted_at = datetime.datetime.now(datetime.timezone.utc)
         db.commit()
         return True
 
@@ -104,7 +140,8 @@ class ReminderService:
                 exists = db.query(Reminder).filter(
                     Reminder.user_id == document.user_id,
                     Reminder.document_id == document.id,
-                    Reminder.reminder_type == ReminderType.WARRANTY_EXPIRATION
+                    Reminder.reminder_type == ReminderType.WARRANTY_EXPIRATION,
+                    Reminder.deleted_at == None,
                 ).first()
                 
                 if not exists:
@@ -131,7 +168,8 @@ class ReminderService:
             exists = db.query(Reminder).filter(
                 Reminder.user_id == document.user_id,
                 Reminder.document_id == document.id,
-                Reminder.reminder_type == ReminderType.BILL_DUE
+                Reminder.reminder_type == ReminderType.BILL_DUE,
+                Reminder.deleted_at == None,
             ).first()
             
             if not exists:

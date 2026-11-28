@@ -132,7 +132,7 @@ export default function UploadPortal({ onNavigate }: UploadPortalProps) {
             onDragOver={handleDrag}
             onDrop={handleDrop}
             className={`border border-dashed rounded-2xl p-6 text-center transition-all ${
-              dragActive ? 'border-[#5B5CE2]/50 bg-[#E8E7FF]/30' : 'border-[#E5E3DC] hover:border-[#5B5CE2]/40 bg-[#FFFFFF]'
+              dragActive ? 'border-[#9C7A47]/50 bg-[#E8E7FF]/30' : 'border-[#E5E3DC] hover:border-[#9C7A47]/40 bg-[#FFFFFF]'
             }`}
           >
             <input
@@ -146,11 +146,11 @@ export default function UploadPortal({ onNavigate }: UploadPortalProps) {
               htmlFor="file-upload-input"
               className="flex flex-col items-center space-y-2.5 cursor-pointer"
             >
-              <div className="p-3 bg-[#E8E7FF] rounded-full text-[#5B5CE2] border border-[#5B5CE2]/20">
+              <div className="p-3 bg-[#E8E7FF] rounded-full text-[#9C7A47] border border-[#9C7A47]/20">
                 <FileText size={18} />
               </div>
               <div className="space-y-1">
-                <div className="text-xs font-medium text-[#17181C]">Drag & drop files here, or <span className="text-[#5B5CE2] underline">Browse</span></div>
+                <div className="text-xs font-medium text-[#17181C]">Drag & drop files here, or <span className="text-[#9C7A47] underline">Browse</span></div>
                 <div className="text-[11px] text-[#6B6D73]">PDF, JPG, PNG up to 10MB</div>
               </div>
             </label>
@@ -163,14 +163,14 @@ export default function UploadPortal({ onNavigate }: UploadPortalProps) {
             exit={{ opacity: 0 }}
             className="p-6 border border-[#E5E3DC] rounded-2xl bg-[#FFFFFF] flex flex-col items-center space-y-3"
           >
-            <RefreshCw size={20} className="text-[#5B5CE2] animate-spin" />
+            <RefreshCw size={20} className="text-[#9C7A47] animate-spin" />
             <div className="space-y-2 text-center w-full">
               <div className="text-xs font-medium text-[#17181C]">
                 {currentStep}
               </div>
               <div className="w-full bg-[#F0EFEA] h-1 rounded-full overflow-hidden relative">
                 <motion.div
-                  className="absolute top-0 left-0 bg-[#5B5CE2] h-full"
+                  className="absolute top-0 left-0 bg-[#9C7A47] h-full"
                   style={{ width: `${progress}%` }}
                 />
               </div>

@@ -21,6 +21,7 @@ export default function MemoryEdge({
     targetX,
     targetY,
     targetPosition,
+    curvature: 0.28,
   });
 
   return (
@@ -29,8 +30,8 @@ export default function MemoryEdge({
       path={edgePath}
       style={{
         ...style,
-        stroke: 'rgba(255, 255, 255, 0.07)',
-        strokeWidth: 1,
+        stroke: 'rgba(37, 184, 223, 0.52)',
+        strokeWidth: 1.8,
       }}
       markerEnd={markerEnd}
     />

@@ -25,6 +25,12 @@ class UtilityRecord(Base):
         index=True,
         nullable=False
     )
+
+    source_document_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        ForeignKey("documents.id", ondelete="SET NULL"),
+        index=True,
+        nullable=True
+    )
     
     # Classification and provider
     utility_type: Mapped[str] = mapped_column(
@@ -59,6 +65,10 @@ class UtilityRecord(Base):
         default=lambda: datetime.now(timezone.utc),
         onupdate=lambda: datetime.now(timezone.utc),
         nullable=False
+    )
+    deleted_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True
     )
 
     # Relationships

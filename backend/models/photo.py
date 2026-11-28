@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timezone
 from typing import Optional, TYPE_CHECKING
-from sqlalchemy import ForeignKey, String, DateTime, Numeric
+from sqlalchemy import ForeignKey, String, Text, DateTime, Numeric
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from utils.database import Base
 from decimal import Decimal
@@ -47,6 +47,7 @@ class Photo(Base):
         nullable=True
     )
     location: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    caption: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     
     # Geolocation coordinates (for map view timeline visualization)
     latitude: Mapped[Optional[Decimal]] = mapped_column(Numeric(9, 6), nullable=True)
@@ -56,6 +57,12 @@ class Photo(Base):
         DateTime(timezone=True),
         default=lambda: datetime.now(timezone.utc),
         nullable=False
+    )
+    updated_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        nullable=True
     )
     deleted_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True),

@@ -82,7 +82,12 @@ class MemoryEventService:
         return min(score, 1.0)
 
     @classmethod
-    def link_document_to_event(cls, document_id: uuid.UUID, db: Session) -> Tuple[uuid.UUID, str, bool, List[str]]:
+    def link_document_to_event(
+        cls,
+        document_id: uuid.UUID,
+        db: Session,
+        user_id: Optional[uuid.UUID] = None
+    ) -> Tuple[uuid.UUID, str, bool, List[str]]:
         """
         Analyzes a document's details to either link it to an existing MemoryEvent
         or automatically create a new one.
@@ -99,6 +104,8 @@ class MemoryEventService:
 
         if not document:
             raise ValueError(f"Document with ID {document_id} not found.")
+        if user_id is not None and document.user_id != user_id:
+            raise PermissionError("Not authorized to link this document.")
 
         user_id = document.user_id
         doc_date = cls._parse_document_date(document)

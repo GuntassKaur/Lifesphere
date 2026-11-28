@@ -66,6 +66,7 @@ export function useSentimentTrendsQuery() {
   return useQuery<SentimentTrendsData>({
     queryKey: ['sentiment-trends'],
     queryFn: () => apiService.fetchSentimentTrends(),
+    enabled: typeof window !== 'undefined' && Boolean(localStorage.getItem('token')),
     staleTime: 1000 * 60 * 2,
     retry: 1,
   });

@@ -10,7 +10,7 @@ interface ElementProps {
 
 export function GlassSurface({ children, className = '' }: ElementProps) {
   return (
-    <div className={`bg-[#FFFFFF] border border-[#E5E3DC] rounded-2xl shadow-xs ${className}`}>
+    <div className={`bg-[#FBF7ED] border border-[rgba(110,82,52,0.20)] rounded-lg shadow-xs ${className}`}>
       {children}
     </div>
   );
@@ -22,20 +22,20 @@ export function GradientBorder({
   color = 'indigo'
 }: ElementProps & { color?: 'indigo' | 'amber' | 'emerald' | 'rose' }) {
   const borderColors = {
-    indigo: 'border-[#5B5CE2]/30',
-    amber: 'border-[#E9A23B]/30',
-    emerald: 'border-[#3A9D78]/30',
-    rose: 'border-[#E98291]/30',
+    indigo: 'border-[#9C7A47]/35',
+    amber: 'border-[#9A6324]/35',
+    emerald: 'border-[#2F5D46]/35',
+    rose: 'border-[#963B2D]/35',
   };
 
   return (
-    <div className={`relative rounded-2xl border ${borderColors[color]} bg-[#FFFFFF] overflow-hidden w-full h-full shadow-xs ${className}`}>
+    <div className={`relative rounded-lg border ${borderColors[color]} bg-[#FBF7ED] overflow-hidden w-full h-full shadow-xs ${className}`}>
       {children}
     </div>
   );
 }
 
-/** Clean loading indicator — no sci-fi copy */
+/** Clean loading indicator — warm editorial */
 export function LoadingIndicator({ label = 'Loading...' }: { label?: string }) {
   return (
     <div className="min-h-[60vh] flex items-center justify-center">
@@ -44,10 +44,10 @@ export function LoadingIndicator({ label = 'Loading...' }: { label?: string }) {
           <motion.div
             animate={{ rotate: 360 }}
             transition={{ duration: 1.2, repeat: Infinity, ease: 'linear' }}
-            className="absolute inset-0 border-2 border-[#5B5CE2]/15 border-t-[#5B5CE2] rounded-full"
+            className="absolute inset-0 border-2 border-[#C4A068]/25 border-t-[#9C7A47] rounded-full"
           />
         </div>
-        <span className="text-xs font-medium text-[#6B6D73]">{label}</span>
+        <span className="text-xs font-medium text-[#6F5F4A]">{label}</span>
       </div>
     </div>
   );
@@ -56,7 +56,7 @@ export function LoadingIndicator({ label = 'Loading...' }: { label?: string }) {
 /** Skeleton shimmer for content placeholders */
 export function HudSkeleton({ className = 'h-16 w-full' }: { className?: string }) {
   return (
-    <div className={`relative overflow-hidden rounded-xl bg-[#F0EFEA] border border-[#E5E3DC] ${className}`}>
+    <div className={`relative overflow-hidden rounded-lg bg-[#EFE6D4] border border-[rgba(110,82,52,0.18)] ${className}`}>
       <motion.div
         animate={{ x: ['-100%', '100%'] }}
         transition={{ repeat: Infinity, duration: 1.4, ease: 'easeInOut' }}

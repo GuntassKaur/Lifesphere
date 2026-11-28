@@ -1,21 +1,44 @@
 import { create } from 'zustand';
 import { apiService } from '@/services/apiService';
-import { useGraphStore } from './useGraphStore';
-import { useLifeDataStore } from './useLifeDataStore';
+
+const ACTIVE_CHAT_KEY = 'lifesphere_active_chat_id';
+
+export interface OrbitSimulationCard {
+  scenarioTitle: string;
+  baselineKwh: number;
+  baselineCostInr: number;
+  modifiedKwh: number;
+  modifiedCostInr: number;
+  recommendedKwh: number;
+  recommendedCostInr: number;
+  monthlySavingsInr: number;
+  deltaCostInr: number;
+  tariffName: string;
+  dataOrigin: string;
+  evidence: string[];
+}
+
+export interface OrbitSourceItem {
+  document_id: string;
+  document_title: string;
+  content: string;
+  chunk_index?: number;
+  navigation_target?: string;
+}
 
 export interface OrbitMessage {
   id: string;
   sender: 'user' | 'orbit';
   text: string;
   timestamp: string;
+  groundingStatus?: string;
+  isAiGenerated?: boolean;
   sentimentSignal?: {
     sentiment: string;
     confidence: number;
   };
-  sources?: Array<{
-    document_title: string;
-    content: string;
-  }>;
+  sources?: OrbitSourceItem[];
+  simulationCard?: OrbitSimulationCard;
   actionCard?: {
     type: 'navigation' | 'highlight' | 'analytics' | 'reminder';
     title: string;
@@ -24,103 +47,232 @@ export interface OrbitMessage {
   };
 }
 
+export interface ConversationSummary {
+  id: string;
+  title: string;
+  created_at: string;
+  updated_at: string;
+  message_count: number;
+}
+
+const WELCOME_MESSAGE: OrbitMessage = {
+  id: 'welcome',
+  sender: 'orbit',
+  text: 'LifeSphere Orbit AI Assistant online. Ask me about your uploaded documents, memories, knowledge graph relationships, or Household Digital Twin simulations.',
+  timestamp: 'Ready',
+  isAiGenerated: false,
+};
+
+function saveActiveChatId(id: string | null) {
+  if (typeof window === 'undefined') return;
+  try {
+    if (id) window.localStorage.setItem(ACTIVE_CHAT_KEY, id);
+    else window.localStorage.removeItem(ACTIVE_CHAT_KEY);
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function getSavedActiveChatId(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.localStorage.getItem(ACTIVE_CHAT_KEY);
+  } catch {
+    return null;
+  }
+}
+
 interface OrbitStore {
   isOpen: boolean;
+  isThinking: boolean;
+  conversationId: string | null;
+  conversations: ConversationSummary[];
   messages: OrbitMessage[];
   setIsOpen: (open: boolean) => void;
+  loadHistory: () => Promise<void>;
+  selectConversation: (conversationId: string) => Promise<void>;
+  startNewConversation: () => void;
   sendMessage: (text: string, setActiveTab: (tab: string) => void) => Promise<void>;
   clearMessages: () => void;
 }
 
 export const useOrbitStore = create<OrbitStore>((set, get) => ({
   isOpen: false,
-  messages: [
-    {
-      id: 'welcome',
-      sender: 'orbit',
-      text: 'Connected to your LifeSphere network. I can answer questions about your connected memories, documents, photos, expenses, and upcoming obligations.',
-      timestamp: new Date().toLocaleTimeString('en-US', { hour12: false }),
-    }
-  ],
+  isThinking: false,
+  conversationId: null,
+  conversations: [],
+  messages: [WELCOME_MESSAGE],
   setIsOpen: (isOpen) => set({ isOpen }),
-  sendMessage: async (text, setActiveTab) => {
+
+  loadHistory: async () => {
+    try {
+      const convs: ConversationSummary[] = await apiService.listChatConversations();
+      set({ conversations: Array.isArray(convs) ? convs : [] });
+
+      const savedId = getSavedActiveChatId();
+      const targetId =
+        (savedId && convs.some((c) => c.id === savedId) ? savedId : null) ||
+        (convs.length > 0 ? convs[0].id : null);
+
+      if (targetId) {
+        await get().selectConversation(targetId);
+      }
+    } catch {
+      // Unauthenticated or empty history
+    }
+  },
+
+  selectConversation: async (conversationId: string) => {
+    try {
+      const detail = await apiService.getChatConversation(conversationId);
+      saveActiveChatId(conversationId);
+      const mapped: OrbitMessage[] = (detail.messages || []).map((m: any) => ({
+        id: m.id,
+        sender: m.role === 'user' ? 'user' : 'orbit',
+        text: m.content,
+        timestamp: m.created_at ? new Date(m.created_at).toLocaleTimeString('en-US', { hour12: false }) : '',
+        groundingStatus: m.grounding_status,
+        isAiGenerated: m.is_ai_generated,
+        sentimentSignal: m.sentiment_signal,
+        sources: m.sources || [],
+      }));
+      set({
+        conversationId,
+        messages: mapped.length > 0 ? mapped : [WELCOME_MESSAGE],
+      });
+    } catch {
+      // Ignore missing conversation
+    }
+  },
+
+  startNewConversation: () => {
+    saveActiveChatId(null);
+    set({
+      conversationId: null,
+      messages: [WELCOME_MESSAGE],
+    });
+  },
+
+  sendMessage: async (text) => {
+    const trimmed = text.trim();
+    if (!trimmed || get().isThinking) return;
+
     const userMsg: OrbitMessage = {
-      id: Math.random().toString(),
+      id: `u-${Date.now()}`,
       sender: 'user',
-      text,
+      text: trimmed,
       timestamp: new Date().toLocaleTimeString('en-US', { hour12: false }),
+      isAiGenerated: false,
     };
 
-    set((state) => ({ messages: [...state.messages, userMsg] }));
+    set((state) => ({
+      messages: state.messages[0]?.id === 'welcome' && state.messages.length === 1
+        ? [userMsg]
+        : [...state.messages, userMsg],
+      isThinking: true,
+    }));
 
-    const command = text.toLowerCase();
-    const lifeData = useLifeDataStore.getState();
-    const graphStore = useGraphStore.getState();
+    const command = trimmed.toLowerCase();
+    const isExplicitTwinSim =
+      (command.includes('simulate') || command.includes('what happens if') || command.includes('extra hour')) &&
+      (command.includes('ac') || command.includes('kwh') || command.includes('tariff') || command.includes('twin'));
 
     let orbitText = '';
     let actionCard: OrbitMessage['actionCard'] = undefined;
     let sentimentSignal: OrbitMessage['sentimentSignal'] = undefined;
-    let sources: OrbitMessage['sources'] = undefined;
+    let sources: OrbitSourceItem[] = [];
+    let simulationCard: OrbitSimulationCard | undefined = undefined;
+    let groundingStatus: string | undefined = undefined;
+    let isAiGenerated = true;
 
     try {
-      // Execute backend chat/RAG pipeline with SentimentService integration
-      const res = await apiService.queryChat(text);
-      orbitText = res.answer;
-      if (res.sentiment_signal) {
-        sentimentSignal = res.sentiment_signal;
-      }
-      if (res.sources && res.sources.length > 0) {
-        sources = res.sources;
-      }
+      if (isExplicitTwinSim) {
+        let acDelta = 0;
+        if (command.includes('two') || command.includes('2 ') || command.includes('+2')) acDelta = 2.0;
+        else if (command.includes('three') || command.includes('3 ')) acDelta = 3.0;
+        else if (command.includes('reduce') || command.includes('less')) acDelta = -1.5;
 
-      // Determine navigation action card based on response content or user query context
-      if (command.includes('feel') || command.includes('mood') || command.includes('stress') || command.includes('wellbeing') || command.includes('sentiment')) {
-        actionCard = {
-          type: 'analytics',
-          title: 'Emotional Wellbeing Dashboard',
-          description: 'View your aggregated mood trends and AI sentiment signals.',
-          payload: { tab: 'analytics' },
+        const simRes = await apiService.simulateLifeGridWhatIf({
+          preset_key: 'user_household',
+          ac_daily_hours_delta: acDelta,
+        });
+        const explainRes = await apiService.explainLifeGridSimulation(trimmed, simRes);
+        orbitText = explainRes.explanation || 'Simulation completed.';
+        groundingStatus = 'GROUNDED_IN_TWIN';
+        simulationCard = {
+          scenarioTitle: acDelta !== 0 ? `What-If Simulation: ${acDelta > 0 ? '+' : ''}${acDelta}h/day AC` : 'Household Digital Twin Evaluation',
+          baselineKwh: simRes.baseline.total_monthly_kwh,
+          baselineCostInr: simRes.baseline.total_monthly_cost_inr,
+          modifiedKwh: simRes.modified.total_monthly_kwh,
+          modifiedCostInr: simRes.modified.total_monthly_cost_inr,
+          recommendedKwh: simRes.recommended.total_monthly_kwh,
+          recommendedCostInr: simRes.recommended.total_monthly_cost_inr,
+          monthlySavingsInr: simRes.monthly_savings_vs_modified_inr,
+          deltaCostInr: simRes.delta_cost_inr,
+          tariffName: simRes.tariff.name,
+          dataOrigin: simRes.modified.data_origin,
+          evidence: explainRes.evidence_used || [],
         };
-      } else if (command.includes('map') || command.includes('graph') || command.includes('network')) {
-        setActiveTab('graph');
-        graphStore.setViewMode('relations');
-        actionCard = {
-          type: 'navigation',
-          title: 'Memory Constellation Map',
-          description: 'Interactive node graph of your life network.',
-          payload: { tab: 'graph' },
-        };
-      } else if (command.includes('document') || command.includes('vault') || command.includes('passport')) {
-        actionCard = {
-          type: 'navigation',
-          title: 'Document Archive',
-          description: 'View extracted OCR metadata, warranties and passports.',
-          payload: { tab: 'documents' },
-        };
-      } else if (command.includes('goa') || command.includes('trip') || command.includes('spend')) {
         actionCard = {
           type: 'navigation',
-          title: 'Timeline Story',
-          description: 'View connected memories, timeline, and receipts.',
-          payload: { tab: 'timeline' },
+          title: 'Open Interactive Digital Twin',
+          description: 'Adjust sliders and inspect 2D/3D rooms.',
+          payload: { tab: 'twin' },
         };
+      } else {
+        const res = await apiService.queryChat(trimmed, get().conversationId);
+        if (res.conversation_id) {
+          saveActiveChatId(res.conversation_id);
+          set({ conversationId: res.conversation_id });
+        }
+        orbitText = res.answer;
+        sentimentSignal = res.sentiment_signal || undefined;
+        sources = Array.isArray(res.sources) ? res.sources : [];
+        groundingStatus = res.grounding_status;
+        isAiGenerated = Boolean(res.is_ai_generated);
+
+        // Refresh conversation list in background
+        apiService.listChatConversations()
+          .then((convs) => {
+            if (Array.isArray(convs)) set({ conversations: convs });
+          })
+          .catch(() => {});
       }
-    } catch (err) {
-      console.error('[Orbit AI Error] Failed to connect to Gemini backend chat endpoint:', err);
-      orbitText = 'Orbit AI service is currently unavailable. Please verify your backend server connection and credentials.';
+    } catch (err: any) {
+      isAiGenerated = false;
+      const msg = String(err?.message || '');
+      if (msg.includes('401')) {
+        orbitText = 'Please sign in to query your personal LifeSphere vault and persist conversations.';
+      } else if (msg.includes('429')) {
+        orbitText = 'Orbit AI rate limit reached. Please wait a minute before sending another message.';
+      } else if (msg.includes(': ')) {
+        orbitText = `Orbit AI error: ${msg.split(': ').slice(1).join(': ')}`;
+      } else {
+        orbitText = 'Orbit AI is temporarily unavailable. Please try again shortly.';
+      }
     }
 
     const orbitMsg: OrbitMessage = {
-      id: Math.random().toString(),
+      id: `o-${Date.now()}`,
       sender: 'orbit',
       text: orbitText,
       timestamp: new Date().toLocaleTimeString('en-US', { hour12: false }),
+      groundingStatus,
+      isAiGenerated,
       sentimentSignal,
       sources,
+      simulationCard,
       actionCard,
     };
 
-    set((state) => ({ messages: [...state.messages, orbitMsg] }));
+    set((state) => ({
+      messages: [...state.messages, orbitMsg],
+      isThinking: false,
+    }));
   },
-  clearMessages: () => set({ messages: [] }),
+
+  clearMessages: () => {
+    saveActiveChatId(null);
+    set({ conversationId: null, messages: [WELCOME_MESSAGE] });
+  },
 }));

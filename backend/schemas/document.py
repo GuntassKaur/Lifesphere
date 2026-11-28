@@ -11,10 +11,10 @@ class DocumentResponse(BaseModel):
     title: str
     document_type: DocumentType
     file_url: str
-    storage_path: str
-    mime_type: str
-    file_size: int
-    checksum: str
+    storage_path: Optional[str] = None
+    mime_type: Optional[str] = None
+    file_size: Optional[int] = None
+    checksum: Optional[str] = None
     extracted_text: Optional[str] = None
     summary: Optional[str] = None
     metadata_json: Optional[dict] = None

@@ -33,7 +33,7 @@ export default function PhotoCard({ photo, index = 0 }: PhotoCardProps) {
       whileHover={{ y: -3 }}
       transition={{ type: 'spring', stiffness: 220, damping: 26 }}
       onClick={() => setOpenedPhoto(photo)}
-      className={`relative rounded-3xl overflow-hidden cursor-pointer flex flex-col justify-between p-4 transition-all duration-300 group shadow-xs ${heightClass} border border-[#E5E3DC] hover:border-[#5B5CE2]/50 ${
+      className={`relative rounded-3xl overflow-hidden cursor-pointer flex flex-col justify-between p-4 transition-all duration-300 group shadow-xs ${heightClass} border border-[#E5E3DC] hover:border-[#9C7A47]/50 ${
         isMatched ? 'opacity-100' : 'opacity-25'
       }`}
     >
@@ -47,7 +47,7 @@ export default function PhotoCard({ photo, index = 0 }: PhotoCardProps) {
       {/* Top Header: Context Badge */}
       <div className="relative z-10 flex justify-between items-start">
         {connectedMemory ? (
-          <span className="bg-white/95 backdrop-blur-md text-[#5B5CE2] text-[10px] font-bold px-2.5 py-1 rounded-full shadow-xs flex items-center gap-1">
+          <span className="bg-white/95 backdrop-blur-md text-[#9C7A47] text-[10px] font-bold px-2.5 py-1 rounded-full shadow-xs flex items-center gap-1">
             <Sparkles size={10} />
             <span>{connectedMemory.title}</span>
           </span>

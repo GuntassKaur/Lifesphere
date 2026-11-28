@@ -16,3 +16,23 @@ class TimelineItem(BaseModel):
 class TimelineResponse(BaseModel):
     items: List[TimelineItem]
     total_count: int
+
+class MemoryEventCreate(BaseModel):
+    title: str
+    description: Optional[str] = None
+    event_date: Optional[datetime.datetime] = None
+    city: Optional[str] = None
+    country: Optional[str] = None
+
+class MemoryEventResponse(BaseModel):
+    id: uuid.UUID
+    user_id: uuid.UUID
+    title: str
+    description: Optional[str] = None
+    event_date: datetime.datetime
+    city: Optional[str] = None
+    country: Optional[str] = None
+    created_at: datetime.datetime
+
+    class Config:
+        from_attributes = True

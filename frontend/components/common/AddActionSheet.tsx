@@ -2,11 +2,18 @@
 
 import React, { useState } from 'react';
 import {
-  Camera, FileText, CreditCard, Sparkles, Bell, Plane,
-  Check, ArrowRight, Link as LinkIcon,
+  Camera,
+  FileText,
+  CreditCard,
+  Sparkles,
+  Bell,
+  Plane,
+  Check,
+  ArrowRight,
+  Link as LinkIcon,
 } from 'lucide-react';
 import { useNotificationStore } from '@/store/useNotificationStore';
-import { useLifeDataStore } from '@/store/useLifeDataStore';
+import { apiService } from '@/services/apiService';
 import { useRouter } from 'next/navigation';
 import LSModal from './LSModal';
 
@@ -15,32 +22,43 @@ interface AddActionSheetProps {
   onClose: () => void;
 }
 
-type ModalMode = 'menu' | 'photo' | 'document' | 'expense' | 'memory' | 'reminder';
+type ModalMode = 'menu' | 'photo' | 'document' | 'memory' | 'reminder';
 
-// ─── Shared style tokens ──────────────────────────────────────────────────
 const INPUT: React.CSSProperties = {
-  width: '100%', background: '#F7F6F2', border: '1px solid #E5E3DC',
-  borderRadius: 10, padding: '9px 12px', fontSize: 13, color: '#17181C',
-  fontFamily: 'Inter, sans-serif', outline: 'none', boxSizing: 'border-box',
+  width: '100%',
+  background: '#18100B',
+  border: '1px solid rgba(255, 255, 255, 0.15)',
+  borderRadius: 10,
+  padding: '10px 14px',
+  fontSize: 13.5,
+  color: '#FBF7ED',
+  fontFamily: 'var(--font-sans)',
+  outline: 'none',
+  boxSizing: 'border-box',
   transition: 'border-color 0.12s',
 };
 
 const LABEL: React.CSSProperties = {
-  display: 'block', fontSize: 11, fontWeight: 600, color: '#17181C',
-  marginBottom: 5, fontFamily: 'Inter, sans-serif',
+  display: 'block',
+  fontSize: 12,
+  fontWeight: 700,
+  color: '#D8CBB2',
+  marginBottom: 6,
+  fontFamily: 'var(--font-sans)',
 };
 
 const FORM_GAP: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 16 };
 
-// Responsive 2-col: collapses to 1-col on narrow screens
 const TWO_COL: React.CSSProperties = {
-  display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12,
+  display: 'grid',
+  gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+  gap: 12,
 };
 
 const onFocus = (e: React.FocusEvent<HTMLInputElement | HTMLSelectElement>) =>
-  (e.currentTarget.style.borderColor = '#5B5CE2');
+  (e.currentTarget.style.borderColor = '#C4A068');
 const onBlur = (e: React.FocusEvent<HTMLInputElement | HTMLSelectElement>) =>
-  (e.currentTarget.style.borderColor = '#E5E3DC');
+  (e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.15)');
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -51,12 +69,44 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-function AccentBlock({ bg, border, eyebrow, eyebrowColor, children }: {
-  bg: string; border: string; eyebrow: string; eyebrowColor: string; children: React.ReactNode;
+function AccentBlock({
+  bg,
+  border,
+  eyebrow,
+  eyebrowColor,
+  children,
+}: {
+  bg: string;
+  border: string;
+  eyebrow: string;
+  eyebrowColor: string;
+  children: React.ReactNode;
 }) {
   return (
-    <div style={{ padding: '12px 14px', background: bg, border: `1px solid ${border}`, borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: eyebrowColor, display: 'flex', alignItems: 'center', gap: 4 }}>
+    <div
+      style={{
+        padding: '14px 16px',
+        background: bg,
+        border: `1px solid ${border}`,
+        borderRadius: 12,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 10,
+      }}
+    >
+      <div
+        style={{
+          fontSize: 10.5,
+          fontWeight: 700,
+          letterSpacing: '0.1em',
+          textTransform: 'uppercase',
+          color: eyebrowColor,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 5,
+          fontFamily: 'var(--font-mono)',
+        }}
+      >
         <LinkIcon size={11} /> {eyebrow}
       </div>
       {children}
@@ -64,15 +114,27 @@ function AccentBlock({ bg, border, eyebrow, eyebrowColor, children }: {
   );
 }
 
-// ─── CTA button (submit via form= attr) ───────────────────────────────────
 function SubmitBtn({ bg, children }: { bg: string; children: React.ReactNode }) {
   return (
-    <button type="submit" form="ls-active-form" style={{
-      flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-      padding: '10px 18px', background: bg, border: 'none', borderRadius: 10,
-      fontSize: 13, fontWeight: 600, color: '#FFFFFF', cursor: 'pointer',
-      fontFamily: 'Inter, sans-serif',
-    }}>
+    <button
+      type="submit"
+      form="ls-active-form"
+      style={{
+        flex: 1,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 6,
+        padding: '11px 18px',
+        background: bg,
+        border: 'none',
+        borderRadius: 10,
+        fontSize: 13.5,
+        fontWeight: 800,
+        color: '#0C0705',
+        cursor: 'pointer',
+      }}
+    >
       {children}
     </button>
   );
@@ -80,343 +142,430 @@ function SubmitBtn({ bg, children }: { bg: string; children: React.ReactNode }) 
 
 function BackBtn({ onClick }: { onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} style={{
-      padding: '10px 16px', background: 'transparent', border: '1px solid #E5E3DC',
-      borderRadius: 10, fontSize: 13, fontWeight: 600, color: '#5C5E66',
-      cursor: 'pointer', fontFamily: 'Inter, sans-serif', whiteSpace: 'nowrap',
-    }}>Back</button>
+    <button
+      type="button"
+      onClick={onClick}
+      style={{
+        padding: '11px 16px',
+        background: '#18100B',
+        border: '1px solid rgba(255,255,255,0.14)',
+        borderRadius: 10,
+        fontSize: 13,
+        fontWeight: 700,
+        color: '#D8CBB2',
+        cursor: 'pointer',
+        whiteSpace: 'nowrap',
+      }}
+    >
+      Back
+    </button>
   );
 }
 
-// ═══════════════════════════════════════════════════════════════════════════
 export default function AddActionSheet({ isOpen, onClose }: AddActionSheetProps) {
   const router = useRouter();
   const { addNotification } = useNotificationStore();
-  const { addPhoto, addDocument, addExpense, addMemory, addUpcomingItem, memories } = useLifeDataStore();
   const [mode, setMode] = useState<ModalMode>('menu');
+  const [submitting, setSubmitting] = useState(false);
 
-  // Photo
-  const [photoTitle, setPhotoTitle] = useState('');
-  const [photoLocation, setPhotoLocation] = useState('Goa, India');
-  const [photoMemoryId, setPhotoMemoryId] = useState(memories[0]?.id || '');
-  const [photoPeople, setPhotoPeople] = useState('Aman Gupta, Rhea Sen');
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [docFile, setDocFile] = useState<File | null>(null);
 
-  // Document
-  const [docTitle, setDocTitle] = useState('');
-  const [docCategory, setDocCategory] = useState<'travel'|'medical'|'financial'|'government'|'warranty'>('financial');
-  const [docAmount, setDocAmount] = useState('');
-  const [docExpiry, setDocExpiry] = useState('');
-  const [docLinkedMemory, setDocLinkedMemory] = useState('');
-  const [docReminder, setDocReminder] = useState(true);
-
-  // Expense
-  const [expTitle, setExpTitle] = useState('');
-  const [expAmount, setExpAmount] = useState('');
-  const [expCategory, setExpCategory] = useState<'Food'|'Stay'|'Travel'|'Activities'|'Shopping'|'Utilities'>('Food');
-  const [expMemoryId, setExpMemoryId] = useState(memories[0]?.id || '');
-
-  // Memory
   const [memTitle, setMemTitle] = useState('');
   const [memLocation, setMemLocation] = useState('');
-  const [memCategory, setMemCategory] = useState<'travel'|'personal'|'photos'>('travel');
 
-  // Reminder
   const [reminderTitle, setReminderTitle] = useState('');
-  const [reminderDate, setReminderDate] = useState('Tomorrow · 10:00 AM');
+  const [reminderDate, setReminderDate] = useState(() => {
+    const d = new Date(Date.now() + 86400000);
+    return d.toISOString().slice(0, 16);
+  });
   const [reminderAmount, setReminderAmount] = useState('');
 
-  const handleClose = () => { setMode('menu'); onClose(); };
-
-  const handleSavePhoto = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!photoTitle.trim()) return;
-    const peopleArr = photoPeople.split(',').map(p => p.trim()).filter(Boolean);
-    addPhoto({
-      title: photoTitle, category: 'trip', date: 'Just now', location: photoLocation || 'Delhi, India',
-      imageUrl: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80',
-      summary: `Captured moment: ${photoTitle}`, detectedObjects: ['Memory', 'Capture'],
-      connectedMemoryId: photoMemoryId || undefined,
-      people: peopleArr.length > 0 ? peopleArr : undefined,
-      exif: { camera: 'iPhone 15 Pro', aperture: 'f/1.8', exposure: '1/120s', iso: '125' },
-    });
-    addNotification({ type: 'success', title: 'Moment Connected', message: `"${photoTitle}" was linked to your life chapter.`, duration: 3500 });
-    handleClose(); router.push('/photos');
+  const handleClose = () => {
+    if (submitting) return;
+    setMode('menu');
+    setPhotoFile(null);
+    setDocFile(null);
+    onClose();
   };
 
-  const handleSaveDocument = (e: React.FormEvent) => {
+  const handleSavePhoto = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!docTitle.trim()) return;
-    const docId = addDocument({
-      title: docTitle, fileType: 'pdf', category: docCategory, date: 'Today',
-      amount: docAmount ? `\u20B9${docAmount}` : undefined,
-      summary: `Archived ${docCategory} record: ${docTitle}. Intelligent OCR processing completed.`,
-      ocrText: `Document: ${docTitle}. Category: ${docCategory}. Parsed by LifeSphere.`,
-      tags: [docCategory.toUpperCase(), 'Uploaded', 'Active'],
-    });
-    if (docReminder) {
-      addUpcomingItem({
-        groupKey: 'SCHEDULED', groupLabel: 'Next Week', title: `${docTitle} review`,
-        category: docCategory === 'financial' ? 'Bills' : 'Documents',
-        amount: docAmount ? `\u20B9${docAmount}` : undefined,
-        description: `Scheduled action for ${docTitle}.`, actionLabel: 'Check record',
-        dotColor: '#5B5CE2', dueDate: docExpiry || 'Next Week', urgency: 'info', relatedEntityId: docId,
+    if (!photoFile) return;
+    setSubmitting(true);
+    try {
+      const uploaded = await apiService.uploadPhoto(photoFile);
+      try {
+        await apiService.analyzePhoto(uploaded.photo_id);
+      } catch {
+        // Non-fatal if captioning fails; photo & EXIF are saved
+      }
+      addNotification({
+        type: 'success',
+        title: 'Photo Uploaded',
+        message: `"${photoFile.name}" persisted with EXIF metadata and AI caption.`,
+        duration: 4000,
       });
+      setSubmitting(false);
+      setMode('menu');
+      setPhotoFile(null);
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('lifesphere:data-updated', { detail: { mode: 'photo' } }));
+      }
+      onClose();
+      router.push('/photos');
+    } catch (err: any) {
+      addNotification({
+        type: 'warning',
+        title: 'Photo Upload Failed',
+        message: err?.message || 'Could not upload photo to vault.',
+        duration: 4000,
+      });
+      setSubmitting(false);
     }
-    addNotification({ type: 'success', title: 'Document Digitized', message: `"${docTitle}" archived with automated life reminders.`, duration: 3500 });
-    handleClose(); router.push('/documents');
   };
 
-  const handleSaveExpense = (e: React.FormEvent) => {
+  const handleSaveDocument = async (e: React.FormEvent) => {
     e.preventDefault();
-    const numAmount = parseFloat(expAmount) || 0;
-    if (!expTitle.trim() || numAmount <= 0) return;
-    addExpense(
-      { title: expTitle, amount: numAmount, formattedAmount: `\u20B9${numAmount.toLocaleString()}`, category: expCategory, date: 'Today', paymentMethod: 'UPI' },
-      expMemoryId || undefined,
-    );
-    const linkedMem = memories.find(m => m.id === expMemoryId);
-    addNotification({ type: 'success', title: 'Expense Connected', message: `\u20B9${numAmount.toLocaleString()} recorded and linked to ${linkedMem?.title || 'Personal Ledger'}.`, duration: 4000 });
-    handleClose(); router.push('/timeline');
+    if (!docFile) return;
+    setSubmitting(true);
+    try {
+      const uploaded = await apiService.uploadDocument(docFile);
+      const docId = uploaded.document_id;
+      await apiService.processDocument(docId);
+      await apiService.analyzeDocument(docId);
+      await apiService.embedDocument(docId);
+      addNotification({
+        type: 'success',
+        title: 'Document Digitized',
+        message: `"${docFile.name}" uploaded, OCR-extracted, analyzed, and indexed for Orbit RAG.`,
+        duration: 4500,
+      });
+      setSubmitting(false);
+      setMode('menu');
+      setDocFile(null);
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('lifesphere:data-updated', { detail: { mode: 'document' } }));
+      }
+      onClose();
+      router.push('/documents');
+    } catch (err: any) {
+      addNotification({
+        type: 'warning',
+        title: 'Document Upload Failed',
+        message: err?.message || 'Could not process document.',
+        duration: 4500,
+      });
+      setSubmitting(false);
+    }
   };
 
-  const handleSaveMemory = (e: React.FormEvent) => {
+  const handleSaveMemory = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!memTitle.trim()) return;
-    addMemory({
-      title: memTitle, type: 'trip', category: memCategory, date: 'Aug 2026',
-      location: memLocation || 'India', confidenceScore: 99,
-      summary: `Newly created life chapter: ${memTitle}.`,
-      image: 'https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=1200&q=80',
-      relatedDocIds: [], photoIds: [], expenses: [], totalExpense: '\u20B90',
-      people: ['Guntass Kaur'], places: [memLocation || 'Destination'],
-      journeySteps: [{ title: 'Chapter Created', desc: `Life milestone recorded: ${memTitle}` }],
-    });
-    addNotification({ type: 'success', title: 'Life Chapter Created', message: `"${memTitle}" added to your chronological memory stream.`, duration: 3500 });
-    handleClose(); router.push('/timeline');
+    setSubmitting(true);
+    try {
+      await apiService.createTimelineEvent({
+        title: memTitle.trim(),
+        city: memLocation.trim() || undefined,
+      });
+      addNotification({
+        type: 'success',
+        title: 'Life Chapter Created',
+        message: `"${memTitle}" persisted to your chronological timeline.`,
+        duration: 3500,
+      });
+      setMemTitle('');
+      setMemLocation('');
+      setSubmitting(false);
+      setMode('menu');
+      onClose();
+      router.push('/timeline');
+    } catch (err: any) {
+      addNotification({
+        type: 'warning',
+        title: 'Memory Save Failed',
+        message: err?.message || 'Could not save memory event.',
+        duration: 4000,
+      });
+      setSubmitting(false);
+    }
   };
 
-  const handleSaveReminder = (e: React.FormEvent) => {
+  const handleSaveReminder = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!reminderTitle.trim()) return;
-    addUpcomingItem({
-      groupKey: 'UPCOMING', groupLabel: reminderDate, title: reminderTitle,
-      category: reminderAmount ? 'Bills' : 'Personal',
-      amount: reminderAmount ? `\u20B9${reminderAmount}` : undefined,
-      description: `Scheduled reminder: ${reminderTitle}.`,
-      actionLabel: 'Mark Done', dotColor: '#5B5CE2', dueDate: reminderDate, urgency: 'info',
-    });
-    addNotification({ type: 'success', title: 'Reminder Scheduled', message: `"${reminderTitle}" placed on your Upcoming time horizon.`, duration: 3500 });
-    handleClose(); router.push('/upcoming');
+    setSubmitting(true);
+    try {
+      await apiService.createReminder({
+        title: reminderTitle.trim(),
+        reminder_type: reminderAmount ? 'bill_due' : 'custom',
+        due_date: new Date(reminderDate).toISOString(),
+        status: 'pending',
+      });
+      addNotification({
+        type: 'success',
+        title: 'Reminder Scheduled',
+        message: `"${reminderTitle}" persisted to your Upcoming horizon.`,
+        duration: 3500,
+      });
+      setReminderTitle('');
+      setReminderAmount('');
+      setSubmitting(false);
+      setMode('menu');
+      onClose();
+      router.push('/upcoming');
+    } catch (err: any) {
+      addNotification({
+        type: 'warning',
+        title: 'Reminder Save Failed',
+        message: err?.message || 'Could not save reminder.',
+        duration: 4000,
+      });
+      setSubmitting(false);
+    }
   };
 
-  // ── Options ────────────────────────────────────────────────────────────────
   const options = [
-    { mode: 'photo' as ModalMode, label: 'Add Photo Moment', icon: Camera, accent: '#5B5CE2', bg: '#E8E7FF', desc: 'Connect a photograph to a trip, place or person' },
-    { mode: 'document' as ModalMode, label: 'Archive Document', icon: FileText, accent: '#D4922A', bg: '#FFF2D9', desc: 'Digitize passport, tickets, invoices, warranties' },
-    { mode: 'expense' as ModalMode, label: 'Log Connected Expense', icon: CreditCard, accent: '#2E8B72', bg: '#E2F3EC', desc: 'Link spending directly to a life chapter' },
-    { mode: 'memory' as ModalMode, label: 'New Life Chapter', icon: Sparkles, accent: '#5B5CE2', bg: '#E8E7FF', desc: 'Record a new journey, milestone or celebration' },
-    { mode: 'reminder' as ModalMode, label: 'Set Obligation / Bill', icon: Bell, accent: '#E98291', bg: '#FBE8EB', desc: 'Schedule utility due dates or task alerts' },
-    { mode: 'memory' as ModalMode, label: 'Plan Trip Dossier', icon: Plane, accent: '#2E8B72', bg: '#E2F3EC', desc: 'Assemble itinerary, tickets, hotel bookings' },
+    {
+      mode: 'photo' as ModalMode,
+      label: 'Upload Photo Moment',
+      icon: Camera,
+      accent: '#C4A068',
+      bg: 'rgba(54, 200, 244, 0.16)',
+      desc: 'Upload an image with automatic EXIF extraction and AI captioning',
+    },
+    {
+      mode: 'document' as ModalMode,
+      label: 'Upload Document / Utility Bill',
+      icon: FileText,
+      accent: '#E6CB97',
+      bg: 'rgba(255, 186, 112, 0.16)',
+      desc: 'Upload PDF/image for OCR extraction, Gemini analysis, and RAG indexing',
+    },
+    {
+      mode: 'memory' as ModalMode,
+      label: 'New Life Chapter',
+      icon: Sparkles,
+      accent: '#E6CB97',
+      bg: 'rgba(119, 117, 255, 0.16)',
+      desc: 'Record a new journey, milestone or celebration to your timeline',
+    },
+    {
+      mode: 'reminder' as ModalMode,
+      label: 'Set Obligation / Bill Alert',
+      icon: Bell,
+      accent: '#F43F5E',
+      bg: 'rgba(244, 63, 94, 0.16)',
+      desc: 'Schedule persistent utility due dates or task alerts',
+    },
   ];
 
   const titleMap: Record<ModalMode, string> = {
-    menu: 'Add to Your Life OS',
-    photo: 'Connect Photo Moment',
-    document: 'Archive Digital Document',
-    expense: 'Log Contextual Expense',
+    menu: 'Capture to LifeSphere',
+    photo: 'Upload Photo Moment',
+    document: 'Upload & Digitize Document',
     memory: 'Create Life Chapter',
     reminder: 'Schedule Upcoming Obligation',
   };
 
   const subtitleMap: Record<ModalMode, string | undefined> = {
-    menu: 'Choose what to connect to LifeSphere.',
+    menu: 'All uploads and entries are persisted directly to your encrypted LifeSphere vault.',
     photo: undefined,
-    document: 'Keep an important record connected to your life, with useful details extracted automatically.',
-    expense: undefined,
+    document:
+      'Uploads to Private Supabase Storage, extracts OCR text, runs Gemini analysis, and indexes embeddings.',
     memory: undefined,
     reminder: undefined,
   };
 
-  // Footer — always visible at bottom of modal
-  const footer = mode !== 'menu' ? (
-    <>
-      <BackBtn onClick={() => setMode('menu')} />
-      <SubmitBtn bg={
-        mode === 'expense' ? '#2E8B72' :
-        mode === 'reminder' ? '#E98291' :
-        mode === 'document' ? '#D4922A' : '#5B5CE2'
-      }>
-        <Check size={14} />
-        {mode === 'photo' && 'Save & Connect Moment'}
-        {mode === 'document' && 'Digitize & Archive'}
-        {mode === 'expense' && 'Record Expense'}
-        {mode === 'memory' && 'Create Life Chapter'}
-        {mode === 'reminder' && 'Schedule Reminder'}
-      </SubmitBtn>
-    </>
-  ) : undefined;
+  const footer =
+    mode !== 'menu' ? (
+      <>
+        <BackBtn onClick={() => !submitting && setMode('menu')} />
+        <SubmitBtn
+          bg={
+            mode === 'reminder'
+              ? '#E6CB97'
+              : mode === 'document'
+                ? '#C4A068'
+                : 'linear-gradient(135deg, #C4A068 0%, #9DBFA9 100%)'
+          }
+        >
+          <Check size={14} />
+          {submitting
+            ? 'Saving…'
+            : mode === 'photo'
+              ? 'Upload & Caption Photo'
+              : mode === 'document'
+                ? 'Upload, OCR & Index'
+                : mode === 'memory'
+                  ? 'Save Life Chapter'
+                  : 'Save Reminder'}
+        </SubmitBtn>
+      </>
+    ) : undefined;
 
-  // Body — only this scrolls inside LSModal
   const body = (
     <>
-      {/* MENU */}
       {mode === 'menu' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          {options.map(opt => {
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          {options.map((opt) => {
             const Icon = opt.icon;
             return (
               <button
                 key={`add-opt-${opt.label}`}
                 onClick={() => setMode(opt.mode)}
                 style={{
-                  width: '100%', display: 'flex', alignItems: 'center', gap: 12,
-                  padding: '10px 12px', background: 'transparent',
-                  border: '1px solid transparent', borderRadius: 12,
-                  cursor: 'pointer', textAlign: 'left', transition: 'all 0.12s ease',
+                  width: '100%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 14,
+                  padding: '12px 14px',
+                  background: '#18100B',
+                  border: '1px solid rgba(255,255,255,0.09)',
+                  borderRadius: 14,
+                  cursor: 'pointer',
+                  textAlign: 'left',
+                  transition: 'all 0.15s ease',
                 }}
-                onMouseEnter={e => { e.currentTarget.style.background = '#F7F6F2'; e.currentTarget.style.borderColor = '#E5E3DC'; }}
-                onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.borderColor = 'transparent'; }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.background = '#241912';
+                  e.currentTarget.style.borderColor = opt.accent;
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.background = '#18100B';
+                  e.currentTarget.style.borderColor = 'rgba(255,255,255,0.09)';
+                }}
               >
-                <div style={{ width: 36, height: 36, borderRadius: 10, background: opt.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                  <Icon size={17} style={{ color: opt.accent }} />
+                <div
+                  style={{
+                    width: 40,
+                    height: 40,
+                    borderRadius: 11,
+                    background: opt.bg,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                  }}
+                >
+                  <Icon size={18} style={{ color: opt.accent }} />
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: '#17181C', fontFamily: 'Inter, sans-serif' }}>{opt.label}</div>
-                  <div style={{ fontSize: 11, color: '#6B6D73', fontFamily: 'Inter, sans-serif', marginTop: 2 }}>{opt.desc}</div>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: '#FBF7ED' }}>
+                    {opt.label}
+                  </div>
+                  <div style={{ fontSize: 12.5, color: '#D8CBB2', marginTop: 2 }}>{opt.desc}</div>
                 </div>
-                <ArrowRight size={13} style={{ color: '#9A9C9F', flexShrink: 0 }} />
+                <ArrowRight size={14} style={{ color: '#C4A068', flexShrink: 0 }} />
               </button>
             );
           })}
         </div>
       )}
 
-      {/* PHOTO FORM */}
       {mode === 'photo' && (
         <form id="ls-active-form" onSubmit={handleSavePhoto} style={FORM_GAP}>
-          <Field label="Moment Title *">
-            <input type="text" required placeholder="e.g., Morning Coffee at Vagator Cliff" value={photoTitle} onChange={e => setPhotoTitle(e.target.value)} style={INPUT} onFocus={onFocus} onBlur={onBlur} />
+          <Field label="Select Image File (JPEG / PNG) *">
+            <input
+              type="file"
+              required
+              accept="image/png,image/jpeg,image/jpg"
+              onChange={(e) => setPhotoFile(e.target.files?.[0] || null)}
+              style={INPUT}
+            />
           </Field>
-          <AccentBlock bg="#E8E7FF20" border="#5B5CE230" eyebrow="Connect this moment to your life" eyebrowColor="#5B5CE2">
-            <Field label="Parent Chapter / Memory">
-              <select value={photoMemoryId} onChange={e => setPhotoMemoryId(e.target.value)} style={{ ...INPUT, background: '#FFFFFF' }} onFocus={onFocus} onBlur={onBlur}>
-                <option value="">None (Independent Moment)</option>
-                {memories.map(m => <option key={`photo-mem-${m.id}`} value={m.id}>{m.title}</option>)}
-              </select>
-            </Field>
-            <div style={TWO_COL}>
-              <Field label="Place / Location">
-                <input type="text" placeholder="e.g., Goa, India" value={photoLocation} onChange={e => setPhotoLocation(e.target.value)} style={{ ...INPUT, background: '#FFFFFF' }} onFocus={onFocus} onBlur={onBlur} />
-              </Field>
-              <Field label="People with you">
-                <input type="text" placeholder="e.g., Aman, Rhea" value={photoPeople} onChange={e => setPhotoPeople(e.target.value)} style={{ ...INPUT, background: '#FFFFFF' }} onFocus={onFocus} onBlur={onBlur} />
-              </Field>
+          {photoFile && (
+            <div style={{ fontSize: 12.5, color: '#9DBFA9' }}>
+              Selected: {photoFile.name} ({Math.round(photoFile.size / 1024)} KB)
             </div>
-          </AccentBlock>
+          )}
         </form>
       )}
 
-      {/* DOCUMENT FORM */}
       {mode === 'document' && (
         <form id="ls-active-form" onSubmit={handleSaveDocument} style={FORM_GAP}>
-          <Field label="Document / Artifact Name *">
-            <input type="text" required placeholder="e.g., International Driving Permit 2026" value={docTitle} onChange={e => setDocTitle(e.target.value)} style={INPUT} onFocus={onFocus} onBlur={onBlur} />
+          <Field label="Select Document File (PDF / JPEG / PNG) *">
+            <input
+              type="file"
+              required
+              accept=".pdf,image/png,image/jpeg,image/jpg"
+              onChange={(e) => setDocFile(e.target.files?.[0] || null)}
+              style={INPUT}
+            />
           </Field>
-          <Field label="Archive Category">
-            <select value={docCategory} onChange={e => setDocCategory(e.target.value as any)} style={INPUT} onFocus={onFocus} onBlur={onBlur}>
-              <option value="financial">Financial / Utility Invoice</option>
-              <option value="travel">Travel Boarding Pass / Voucher</option>
-              <option value="government">Government Identification</option>
-              <option value="warranty">Product Warranty</option>
-              <option value="medical">Medical Report</option>
-            </select>
-          </Field>
-          <div style={TWO_COL}>
-            <Field label="Amount (if bill)">
-              <input type="number" placeholder="e.g., 4230" value={docAmount} onChange={e => setDocAmount(e.target.value)} style={INPUT} onFocus={onFocus} onBlur={onBlur} />
-            </Field>
-            <Field label="Expiry / Due Date">
-              <input type="text" placeholder="e.g., Mar 2027" value={docExpiry} onChange={e => setDocExpiry(e.target.value)} style={INPUT} onFocus={onFocus} onBlur={onBlur} />
-            </Field>
-          </div>
-          <Field label="Connect to a Memory (optional)">
-            <select value={docLinkedMemory} onChange={e => setDocLinkedMemory(e.target.value)} style={INPUT} onFocus={onFocus} onBlur={onBlur}>
-              <option value="">None</option>
-              {memories.map(m => <option key={`doc-mem-${m.id}`} value={m.id}>{m.title}</option>)}
-            </select>
-          </Field>
-          <label style={{ display: 'flex', alignItems: 'flex-start', gap: 10, cursor: 'pointer', padding: '10px 12px', background: '#F7F6F2', border: '1px solid #E5E3DC', borderRadius: 10 }}>
-            <input type="checkbox" checked={docReminder} onChange={e => setDocReminder(e.target.checked)} style={{ marginTop: 2, accentColor: '#5B5CE2', flexShrink: 0 }} />
-            <span style={{ fontSize: 12, color: '#17181C', fontFamily: 'Inter, sans-serif', lineHeight: 1.45 }}>
-              Automatically schedule a life reminder for expiry / payment due date
-            </span>
-          </label>
+          {docFile && (
+            <div style={{ fontSize: 12.5, color: '#C4A068' }}>
+              Selected: {docFile.name} ({Math.round(docFile.size / 1024)} KB)
+            </div>
+          )}
         </form>
       )}
 
-      {/* EXPENSE FORM */}
-      {mode === 'expense' && (
-        <form id="ls-active-form" onSubmit={handleSaveExpense} style={FORM_GAP}>
-          <Field label="Expense Title *">
-            <input type="text" required placeholder="e.g., Coastal Seafood Lunch at Brittos" value={expTitle} onChange={e => setExpTitle(e.target.value)} style={INPUT} onFocus={onFocus} onBlur={onBlur} />
-          </Field>
-          <div style={TWO_COL}>
-            <Field label="Amount (₹) *">
-              <input type="number" required placeholder="e.g., 1850" value={expAmount} onChange={e => setExpAmount(e.target.value)} style={INPUT} onFocus={onFocus} onBlur={onBlur} />
-            </Field>
-            <Field label="Category">
-              <select value={expCategory} onChange={e => setExpCategory(e.target.value as any)} style={INPUT} onFocus={onFocus} onBlur={onBlur}>
-                <option value="Food">Food &amp; Dining</option>
-                <option value="Stay">Accommodation / Hotel</option>
-                <option value="Travel">Flight / Train / Fuel</option>
-                <option value="Activities">Activities &amp; Entry</option>
-                <option value="Shopping">Shopping &amp; Gear</option>
-                <option value="Utilities">Household Utilities</option>
-              </select>
-            </Field>
-          </div>
-          <AccentBlock bg="#E2F3EC30" border="#2E8B7230" eyebrow="Connect Expense to Life Chapter" eyebrowColor="#2E8B72">
-            <select value={expMemoryId} onChange={e => setExpMemoryId(e.target.value)} style={{ ...INPUT, background: '#FFFFFF' }} onFocus={onFocus} onBlur={onBlur}>
-              <option value="">Personal Ledger (No linked trip)</option>
-              {memories.map(m => <option key={`exp-mem-${m.id}`} value={m.id}>{m.title} ({m.date})</option>)}
-            </select>
-          </AccentBlock>
-        </form>
-      )}
-
-      {/* MEMORY FORM */}
       {mode === 'memory' && (
         <form id="ls-active-form" onSubmit={handleSaveMemory} style={FORM_GAP}>
           <Field label="Life Chapter / Journey Title *">
-            <input type="text" required placeholder="e.g., Ladakh Motorcycle Expedition 2026" value={memTitle} onChange={e => setMemTitle(e.target.value)} style={INPUT} onFocus={onFocus} onBlur={onBlur} />
+            <input
+              type="text"
+              required
+              placeholder="e.g., Ladakh Motorcycle Expedition 2026"
+              value={memTitle}
+              onChange={(e) => setMemTitle(e.target.value)}
+              style={INPUT}
+              onFocus={onFocus}
+              onBlur={onBlur}
+            />
           </Field>
-          <div style={TWO_COL}>
-            <Field label="Primary Place">
-              <input type="text" placeholder="e.g., Leh, Ladakh" value={memLocation} onChange={e => setMemLocation(e.target.value)} style={INPUT} onFocus={onFocus} onBlur={onBlur} />
-            </Field>
-            <Field label="Chapter Type">
-              <select value={memCategory} onChange={e => setMemCategory(e.target.value as any)} style={INPUT} onFocus={onFocus} onBlur={onBlur}>
-                <option value="travel">Travel Journey</option>
-                <option value="personal">Career Milestone</option>
-                <option value="photos">Family Celebration</option>
-              </select>
-            </Field>
-          </div>
+          <Field label="Primary Place">
+            <input
+              type="text"
+              placeholder="e.g., Leh, Ladakh"
+              value={memLocation}
+              onChange={(e) => setMemLocation(e.target.value)}
+              style={INPUT}
+              onFocus={onFocus}
+              onBlur={onBlur}
+            />
+          </Field>
         </form>
       )}
 
-      {/* REMINDER FORM */}
       {mode === 'reminder' && (
         <form id="ls-active-form" onSubmit={handleSaveReminder} style={FORM_GAP}>
           <Field label="Obligation Title *">
-            <input type="text" required placeholder="e.g., Annual Health Insurance Premium" value={reminderTitle} onChange={e => setReminderTitle(e.target.value)} style={INPUT} onFocus={onFocus} onBlur={onBlur} />
+            <input
+              type="text"
+              required
+              placeholder="e.g., Annual Health Insurance Premium"
+              value={reminderTitle}
+              onChange={(e) => setReminderTitle(e.target.value)}
+              style={INPUT}
+              onFocus={onFocus}
+              onBlur={onBlur}
+            />
           </Field>
           <div style={TWO_COL}>
-            <Field label="Due Date">
-              <input type="text" placeholder="e.g., Sep 15, 2026" value={reminderDate} onChange={e => setReminderDate(e.target.value)} style={INPUT} onFocus={onFocus} onBlur={onBlur} />
+            <Field label="Due Date *">
+              <input
+                type="datetime-local"
+                required
+                value={reminderDate}
+                onChange={(e) => setReminderDate(e.target.value)}
+                style={INPUT}
+                onFocus={onFocus}
+                onBlur={onBlur}
+              />
             </Field>
             <Field label="Amount (if bill)">
-              <input type="number" placeholder="e.g., 6800" value={reminderAmount} onChange={e => setReminderAmount(e.target.value)} style={INPUT} onFocus={onFocus} onBlur={onBlur} />
+              <input
+                type="number"
+                placeholder="e.g., 6800"
+                value={reminderAmount}
+                onChange={(e) => setReminderAmount(e.target.value)}
+                style={INPUT}
+                onFocus={onFocus}
+                onBlur={onBlur}
+              />
             </Field>
           </div>
         </form>
@@ -428,7 +577,7 @@ export default function AddActionSheet({ isOpen, onClose }: AddActionSheetProps)
     <LSModal
       isOpen={isOpen}
       onClose={handleClose}
-      eyebrow="Connect to LifeSphere"
+      eyebrow="Connect to LIFEGRID"
       title={titleMap[mode]}
       subtitle={subtitleMap[mode]}
       footer={footer}

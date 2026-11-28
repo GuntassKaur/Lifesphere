@@ -8,7 +8,10 @@ export interface PhotoData {
   location: string;
   confidenceScore: number;
   summary: string;
-  exif: {
+  caption?: string;
+  latitude?: number | null;
+  longitude?: number | null;
+  exif?: {
     camera: string;
     aperture: string;
     exposure: string;

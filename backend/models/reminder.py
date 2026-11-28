@@ -72,6 +72,10 @@ class Reminder(Base):
         onupdate=lambda: datetime.now(timezone.utc),
         nullable=False
     )
+    deleted_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True
+    )
 
     # Relationships
     user: Mapped["User"] = relationship("User", back_populates="reminders")

@@ -1,23 +1,91 @@
 import uuid
 import hashlib
-from typing import Tuple, Dict, Any
-from supabase import create_client, Client
-from utils.config import SUPABASE_URL, SUPABASE_KEY, SUPABASE_BUCKET_NAME
+from typing import Tuple, Dict, Any, Optional, List
+from storage3 import create_client as create_storage_client
+from storage3._sync.client import SyncStorageClient
+from utils.config import (
+    SUPABASE_URL,
+    SUPABASE_KEY,
+    SUPABASE_SERVICE_ROLE_KEY,
+    SUPABASE_BUCKET_NAME,
+)
+from utils.security import create_access_token
 
-# Lazy initializer helper for Supabase Client to prevent server startup crash 
-# when credentials/keys are placeholders in local environment.
-_supabase_client = None
 
-def get_supabase_client() -> Client:
-    global _supabase_client
-    if _supabase_client is None:
-        try:
-            _supabase_client = create_client(SUPABASE_URL, SUPABASE_KEY)
-        except Exception as e:
-            raise RuntimeError(
-                f"Failed to initialize Supabase storage client. Please check SUPABASE_KEY in .env: {str(e)}"
-            )
-    return _supabase_client
+class SupabaseStorageClientWrapper:
+    """
+    Exposes `.storage` initialized via the official `storage3.create_client` SDK.
+    Supports both Supabase publishable/opaque keys (`sb_publishable_...`) and
+    JWT keys (`eyJ...`) without any unsafe validation bypasses, while keeping
+    `SUPABASE_KEY` and `SUPABASE_SERVICE_ROLE_KEY` strictly separate.
+    """
+
+    def __init__(self, storage_client: SyncStorageClient):
+        self.storage = storage_client
+
+
+def _build_storage_headers(
+    user_id: Optional[uuid.UUID] = None,
+    access_token: Optional[str] = None,
+    use_service_role: bool = False,
+) -> Dict[str, str]:
+    api_key = (
+        SUPABASE_SERVICE_ROLE_KEY
+        if (use_service_role and SUPABASE_SERVICE_ROLE_KEY)
+        else SUPABASE_KEY
+    )
+    if not api_key:
+        raise RuntimeError("Missing SUPABASE_KEY in environment configuration.")
+
+    headers: Dict[str, str] = {
+        "apikey": api_key,
+    }
+
+    # Only attach Authorization: Bearer <api_key> when api_key is a 3-part JWT.
+    # For opaque keys (sb_publishable_... / sb_secret_...), Supabase's API gateway
+    # exchanges `apikey` into a gateway JWT automatically when Authorization is omitted.
+    if api_key.count(".") == 2:
+        headers["Authorization"] = f"Bearer {api_key}"
+
+    # Attach signed user token for per-user RLS ownership verification on storage.objects
+    token = access_token or (create_access_token(user_id=user_id) if user_id else None)
+    if token:
+        headers["x-lifesphere-token"] = token
+
+    return headers
+
+
+def get_supabase_client(
+    user_id: Optional[uuid.UUID] = None,
+    access_token: Optional[str] = None,
+    use_service_role: bool = False,
+) -> SupabaseStorageClientWrapper:
+    """
+    Initializes a Supabase Storage client using the official `storage3` SDK.
+    When `user_id` or `access_token` is provided, requests are scoped to that
+    authenticated user for PostgreSQL RLS enforcement on the private `documents` bucket.
+    """
+    if not SUPABASE_URL:
+        raise RuntimeError("Missing SUPABASE_URL in environment configuration.")
+
+    try:
+        storage_url = f"{SUPABASE_URL.rstrip('/')}/storage/v1"
+        headers = _build_storage_headers(
+            user_id=user_id,
+            access_token=access_token,
+            use_service_role=use_service_role,
+        )
+        storage_client = create_storage_client(
+            url=storage_url,
+            headers=headers,
+            is_async=False,
+        )
+        return SupabaseStorageClientWrapper(storage_client)
+    except Exception as e:
+        raise RuntimeError(
+            f"Failed to initialize Supabase storage client. Please check SUPABASE_KEY in .env: {str(e)}"
+        )
+
 
 # Define file validation constants
 # 10 MB maximum upload limit (in bytes)
@@ -28,8 +96,9 @@ ALLOWED_MIME_TYPES = {
     "application/pdf": ".pdf",
     "image/png": ".png",
     "image/jpeg": ".jpeg",
-    "image/jpg": ".jpg"
+    "image/jpg": ".jpg",
 }
+
 
 class StorageService:
     @staticmethod
@@ -48,27 +117,22 @@ class StorageService:
         Validates file size constraints and checks if the mime-type is supported.
         Returns the clean file extension if valid; raises ValueError if invalid.
         """
-        # Validate File Size
         file_size = len(file_bytes)
         if file_size > MAX_FILE_SIZE_BYTES:
             raise ValueError(
                 f"File size exceeds limit of 10MB. Uploaded: {file_size / (1024 * 1024):.2f}MB"
             )
 
-        # Validate MIME Type (Content Type)
-        # Some systems send lowercase or uppercase; strip whitespace
         mime = content_type.lower().strip()
-        
-        # Fallback check on file extension if mime type is generic binary stream
+
         if mime not in ALLOWED_MIME_TYPES:
-            # Check extension to decide if it's generic octet-stream mapping to pdf/images
             ext = "." + filename.split(".")[-1].lower() if "." in filename else ""
             matched_mime = None
             for key, val in ALLOWED_MIME_TYPES.items():
                 if val == ext:
                     matched_mime = key
                     break
-            
+
             if not matched_mime:
                 raise ValueError(
                     f"Unsupported file type: {content_type}. Only PDF, PNG, JPG, JPEG are allowed."
@@ -78,59 +142,128 @@ class StorageService:
         return ALLOWED_MIME_TYPES[mime]
 
     @classmethod
+    def list_buckets(cls, user_id: Optional[uuid.UUID] = None):
+        """
+        Lists accessible storage buckets using the official storage3 client.
+        """
+        client = get_supabase_client(user_id=user_id)
+        return client.storage.list_buckets()
+
+    @classmethod
+    def create_signed_url(
+        cls,
+        storage_path: str,
+        user_id: uuid.UUID,
+        expires_in: int = 3600,
+    ) -> str:
+        """
+        Creates a time-limited signed URL for an object in the private `documents` bucket
+        after verifying ownership via per-user RLS.
+        """
+        client = get_supabase_client(user_id=user_id)
+        res = client.storage.from_(SUPABASE_BUCKET_NAME).create_signed_url(
+            storage_path, expires_in
+        )
+        if isinstance(res, dict):
+            return res.get("signedURL") or res.get("signedUrl") or ""
+        return str(res)
+
+    @classmethod
     def upload_document(
-        cls, 
-        file_bytes: bytes, 
-        filename: str, 
-        content_type: str, 
-        user_id: uuid.UUID
+        cls,
+        file_bytes: bytes,
+        filename: str,
+        content_type: str,
+        user_id: uuid.UUID,
+        access_token: Optional[str] = None,
     ) -> Dict[str, Any]:
         """
-        Validates, checksums, and uploads file bytes directly to Supabase storage.
-        
-        Returns a dict containing:
-            - file_url: The public access url of the file.
-            - storage_path: The unique object key in the bucket.
-            - checksum: The SHA-256 validation hash.
-            - file_size: Size in bytes.
-            - mime_type: Verified content type.
+        Validates, checksums, and uploads file bytes directly to the PRIVATE
+        `documents` bucket in Supabase Storage under `{user_id}/{uuid}_{filename}`.
         """
-        # 1. Validate file constraints
         ext = cls.validate_file(file_bytes, filename, content_type)
-        
-        # Clean file name of spaces and special chars
+
         clean_filename = "".join(c for c in filename if c.isalnum() or c in "._-").strip()
         if not clean_filename:
             clean_filename = "document" + ext
-            
-        # 2. Generate unique storage key: {user_id}/{uuid4}_{clean_filename}
+
         unique_id = uuid.uuid4()
         storage_path = f"{str(user_id)}/{str(unique_id)}_{clean_filename}"
-        
-        # 3. Compute checksum
         checksum = cls.calculate_checksum(file_bytes)
-        
+
         try:
-            client = get_supabase_client()
-            # 4. Upload file to Supabase Storage Bucket
+            client = get_supabase_client(user_id=user_id, access_token=access_token)
             client.storage.from_(SUPABASE_BUCKET_NAME).upload(
                 path=storage_path,
                 file=file_bytes,
-                file_options={"content-type": content_type}
+                file_options={"content-type": content_type},
             )
-            
-            # 5. Retrieve public access url
-            # Note: Ensure the bucket "documents" is created as PUBLIC in Supabase Dashboard
-            file_url = client.storage.from_(SUPABASE_BUCKET_NAME).get_public_url(storage_path)
-            
+
+            # Generate a signed URL for the private bucket object (fallback to authenticated URI)
+            try:
+                signed_res = client.storage.from_(SUPABASE_BUCKET_NAME).create_signed_url(
+                    storage_path, 3600
+                )
+                file_url = (
+                    (signed_res.get("signedURL") or signed_res.get("signedUrl"))
+                    if isinstance(signed_res, dict)
+                    else None
+                )
+            except Exception:
+                file_url = None
+
+            if not file_url:
+                file_url = f"{SUPABASE_URL.rstrip('/')}/storage/v1/object/authenticated/{SUPABASE_BUCKET_NAME}/{storage_path}"
+
             return {
                 "file_url": file_url,
                 "storage_path": storage_path,
                 "checksum": checksum,
                 "file_size": len(file_bytes),
-                "mime_type": content_type
+                "mime_type": content_type,
             }
-            
+
         except Exception as e:
-            # Log exact exception parameters and raise a generic user-facing storage error
             raise RuntimeError(f"Supabase Storage Upload failed: {str(e)}")
+
+    @classmethod
+    def download_document(
+        cls,
+        storage_path: str,
+        user_id: Optional[uuid.UUID] = None,
+        access_token: Optional[str] = None,
+    ) -> bytes:
+        """
+        Downloads raw file bytes from the private `documents` bucket.
+        Enforces user ownership through Supabase Storage RLS policies.
+        """
+        try:
+            client = get_supabase_client(user_id=user_id, access_token=access_token)
+            return client.storage.from_(SUPABASE_BUCKET_NAME).download(storage_path)
+        except Exception as e:
+            raise RuntimeError(f"Supabase Storage Download failed: {str(e)}")
+
+    @classmethod
+    def delete_document(
+        cls,
+        storage_path: str,
+        user_id: Optional[uuid.UUID] = None,
+        access_token: Optional[str] = None,
+    ) -> List[Dict[str, Any]]:
+        """
+        Deletes a file from the private `documents` bucket.
+        Enforces user ownership through Supabase Storage RLS policies; raises PermissionError
+        if the object could not be deleted (e.g., unauthorized or non-existent).
+        """
+        try:
+            client = get_supabase_client(user_id=user_id, access_token=access_token)
+            deleted = client.storage.from_(SUPABASE_BUCKET_NAME).remove([storage_path])
+            if not deleted:
+                raise PermissionError(
+                    "Storage object deletion rejected (unauthorized or object not found)."
+                )
+            return deleted
+        except PermissionError:
+            raise
+        except Exception as e:
+            raise RuntimeError(f"Supabase Storage Delete failed: {str(e)}")

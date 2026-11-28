@@ -1,7 +1,7 @@
 import time
 import uuid
 import logging
-from typing import List, Tuple, Dict, Any
+from typing import List, Tuple, Dict, Any, Optional
 from sqlalchemy.orm import Session
 from models.document import Document
 from models.document_chunk import DocumentChunk
@@ -177,7 +177,12 @@ class EmbeddingService:
             raise RuntimeError(f"Database batch insertion of chunks failed: {str(e)}")
 
     @classmethod
-    def process_document(cls, document_id: uuid.UUID, db: Session) -> Tuple[int, int, float]:
+    def process_document(
+        cls,
+        document_id: uuid.UUID,
+        db: Session,
+        user_id: Optional[uuid.UUID] = None
+    ) -> Tuple[int, int, float]:
         """
         Coordinates document loading, chunk splitting, embedding calls, and database updates.
         
@@ -194,6 +199,8 @@ class EmbeddingService:
 
         if not document:
             raise ValueError(f"Document with ID {document_id} not found.")
+        if user_id is not None and document.user_id != user_id:
+            raise PermissionError("Not authorized to embed this document.")
 
         if not document.extracted_text:
             raise ValueError(

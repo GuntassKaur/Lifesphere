@@ -9,8 +9,8 @@ const PhotosVault = dynamic(() => import('@/components/photos/PhotosVault'), {
   ssr: false,
   loading: () => (
     <div className="min-h-[60vh] flex items-center justify-center">
-      <div className="flex flex-col items-center gap-3 text-xs text-[#6B6D73]">
-        <div className="w-8 h-8 border-2 border-[#5B5CE2]/20 border-t-[#5B5CE2] rounded-full animate-spin" />
+      <div className="flex flex-col items-center gap-3 text-xs text-[#6F5F4A]">
+        <div className="w-8 h-8 border-2 border-[#C4A068]/25 border-t-[#9C7A47] rounded-full animate-spin" />
         <span className="font-medium">Loading photos...</span>
       </div>
     </div>

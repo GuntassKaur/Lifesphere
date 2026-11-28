@@ -49,3 +49,10 @@ class DashboardAnalyticsResponse(BaseModel):
     warranties: List[WarrantyOverviewItem]
     travel_count_last_year: int
     medical_records_count: int
+    documents_count: int = 0
+    photos_count: int = 0
+    memories_count: int = 0
+    pending_reminders_count: int = 0
+    active_subscriptions_count: int = 0
+    normalized_monthly_subscription_inr: Decimal = Decimal("0.00")
+    total_tracked_spend_inr: Decimal = Decimal("0.00")
