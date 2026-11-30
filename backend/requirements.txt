@@ -5,14 +5,15 @@ python-dotenv==1.0.1
 SQLAlchemy==2.0.32
 alembic==1.13.2
 pgvector==0.3.2
-supabase==2.6.0
+supabase==2.15.0
 # NOTE: paddleocr and paddlepaddle are large C++ packages (1-3 GB).
 # They exceed Render Free tier build limits and WILL crash deployment.
 # Install locally only with: pip install paddleocr paddlepaddle>=2.6.2
 pymupdf==1.24.9
-google-genai
+google-genai==1.72.0
 pyjwt
 bcrypt
+email-validator
 requests
 Pillow==10.2.0
 python-multipart==0.0.9
