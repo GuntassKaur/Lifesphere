@@ -2,7 +2,18 @@
 
 import React, { useMemo, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
-import { BookOpen, FileText, Sparkles, ArrowUpRight, X, Plus } from 'lucide-react';
+import {
+  BookOpen,
+  FileText,
+  Sparkles,
+  ArrowUpRight,
+  X,
+  Plus,
+  Pause,
+  Play,
+  Orbit,
+  Compass,
+} from 'lucide-react';
 
 export interface OrbitalBookItem {
   id: string;
@@ -25,17 +36,38 @@ interface OrbitalLibrary3DProps {
 }
 
 const BOOK_BINDINGS = [
-  { cover: 'linear-gradient(145deg, #2C1C12 0%, #18100B 100%)', spine: '#140C07', accent: '#C4A068' },
-  { cover: 'linear-gradient(145deg, #2F5D46 0%, #1B3829 100%)', spine: '#152B20', accent: '#E6CB97' },
-  { cover: 'linear-gradient(145deg, #7C3024 0%, #4A1B14 100%)', spine: '#3B150F', accent: '#E6CB97' },
-  { cover: 'linear-gradient(145deg, #4A3418 0%, #281B0C 100%)', spine: '#1F1409', accent: '#C4A068' },
-  { cover: 'linear-gradient(145deg, #5C4426 0%, #332412 100%)', spine: '#261A0D', accent: '#F3DDAE' },
+  { cover: 'linear-gradient(145deg, #2C1C12 0%, #140C07 100%)', spine: '#100905', accent: '#C4A068', glow: 'rgba(196, 160, 104, 0.45)' },
+  { cover: 'linear-gradient(145deg, #2B5943 0%, #142E22 100%)', spine: '#0F241A', accent: '#E6CB97', glow: 'rgba(110, 184, 146, 0.38)' },
+  { cover: 'linear-gradient(145deg, #7C3024 0%, #3F150F 100%)', spine: '#2D0E0A', accent: '#F3DDAE', glow: 'rgba(217, 118, 92, 0.38)' },
+  { cover: 'linear-gradient(145deg, #4B3518 0%, #241709 100%)', spine: '#1A1006', accent: '#C4A068', glow: 'rgba(196, 160, 104, 0.42)' },
+  { cover: 'linear-gradient(145deg, #3A2F4F 0%, #1C1629 100%)', spine: '#130F1D', accent: '#E6CB97', glow: 'rgba(173, 152, 219, 0.35)' },
+];
+
+const STARFIELD = [
+  { x: 6, y: 12, s: 1.5, o: 0.7 },
+  { x: 14, y: 28, s: 1, o: 0.45 },
+  { x: 22, y: 8, s: 2, o: 0.8 },
+  { x: 31, y: 22, s: 1.2, o: 0.5 },
+  { x: 42, y: 14, s: 1.5, o: 0.65 },
+  { x: 58, y: 9, s: 1.8, o: 0.75 },
+  { x: 67, y: 24, s: 1, o: 0.4 },
+  { x: 78, y: 11, s: 2, o: 0.85 },
+  { x: 88, y: 20, s: 1.2, o: 0.55 },
+  { x: 94, y: 34, s: 1.6, o: 0.7 },
+  { x: 9, y: 68, s: 1.4, o: 0.6 },
+  { x: 18, y: 84, s: 2, o: 0.75 },
+  { x: 29, y: 74, s: 1, o: 0.45 },
+  { x: 44, y: 89, s: 1.5, o: 0.6 },
+  { x: 63, y: 82, s: 1.8, o: 0.7 },
+  { x: 76, y: 76, s: 1.2, o: 0.5 },
+  { x: 86, y: 88, s: 2, o: 0.8 },
+  { x: 93, y: 64, s: 1.4, o: 0.55 },
 ];
 
 export default function OrbitalLibrary3D({
   items,
   title = 'Every memory, a book in orbit.',
-  subtitle = 'Your real documents, journal chapters, and memories revolve around your LifeSphere core. Hover to pause; click any volume to open.',
+  subtitle = 'Your real documents, journal chapters, and memories revolve around your LifeSphere core. Hover to pause; click any volume to inspect.',
   eyebrow = '3D SOLAR-SYSTEM LIBRARY',
   emptyActionLabel = 'Add to Your Library',
   onEmptyAction,
@@ -43,20 +75,27 @@ export default function OrbitalLibrary3D({
 }: OrbitalLibrary3DProps) {
   const prefersReduced = useReducedMotion();
   const [pausedOrbit, setPausedOrbit] = useState<number | null>(null);
+  const [isManuallyPaused, setIsManuallyPaused] = useState(false);
+  const [speedMultiplier, setSpeedMultiplier] = useState<0.6 | 1 | 1.8>(1);
+  const [sourceFilter, setSourceFilter] = useState<'all' | 'document' | 'journal' | 'memory'>('all');
+  const [hoveredBook, setHoveredBook] = useState<OrbitalBookItem | null>(null);
   const [selectedBook, setSelectedBook] = useState<OrbitalBookItem | null>(null);
 
-  // Distribute real user records across up to 3 concentric orbital rings
+  const filteredItems = useMemo(() => {
+    if (sourceFilter === 'all') return items;
+    return items.filter((item) => item.sourceType === sourceFilter);
+  }, [items, sourceFilter]);
+
   const orbits = useMemo(() => {
-    const capped = items.slice(0, 14);
+    const capped = filteredItems.slice(0, 14);
     if (capped.length === 0) return [];
 
     const ringConfigs = [
-      { radius: 132, duration: 26, reverse: false, tiltX: 66 },
-      { radius: 205, duration: 38, reverse: true, tiltX: 66 },
-      { radius: 274, duration: 52, reverse: false, tiltX: 66 },
+      { radius: 130, duration: 24, reverse: false, tiltX: 66, ringName: 'Inner Orbit • Core' },
+      { radius: 204, duration: 36, reverse: true, tiltX: 66, ringName: 'Mid Orbit • Archive' },
+      { radius: 274, duration: 50, reverse: false, tiltX: 66, ringName: 'Outer Orbit • Horizon' },
     ];
 
-    // Inner ring gets up to 4, middle up to 5, outer up to 5
     const buckets: OrbitalBookItem[][] = [[], [], []];
     capped.forEach((item, idx) => {
       if (idx < 4) buckets[0].push(item);
@@ -67,7 +106,17 @@ export default function OrbitalLibrary3D({
     return ringConfigs
       .map((cfg, idx) => ({ ...cfg, orbitIndex: idx, books: buckets[idx] }))
       .filter((o) => o.books.length > 0);
-  }, [items]);
+  }, [filteredItems]);
+
+  const counts = useMemo(
+    () => ({
+      all: items.length,
+      document: items.filter((i) => i.sourceType === 'document').length,
+      journal: items.filter((i) => i.sourceType === 'journal').length,
+      memory: items.filter((i) => i.sourceType === 'memory').length,
+    }),
+    [items]
+  );
 
   return (
     <section
@@ -77,24 +126,49 @@ export default function OrbitalLibrary3D({
         position: 'relative',
         overflow: 'hidden',
         padding: 'clamp(22px, 3vw, 32px)',
+        background:
+          'radial-gradient(circle at 50% 58%, rgba(49, 32, 18, 0.92) 0%, #160E09 48%, #090604 100%)',
       }}
     >
-      {/* Header */}
+      {/* Deep-Space Starfield */}
+      <div aria-hidden="true" style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 1 }}>
+        {STARFIELD.map((star, idx) => (
+          <span
+            key={idx}
+            style={{
+              position: 'absolute',
+              left: `${star.x}%`,
+              top: `${star.y}%`,
+              width: star.s,
+              height: star.s,
+              borderRadius: '50%',
+              background: idx % 3 === 0 ? '#F3DDAE' : '#FAF7F0',
+              opacity: star.o,
+              boxShadow: star.s >= 1.8 ? '0 0 8px rgba(243, 221, 174, 0.7)' : 'none',
+            }}
+          />
+        ))}
+      </div>
+
+      {/* Header + Astronomy Controls */}
       <div
         style={{
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'flex-end',
           flexWrap: 'wrap',
-          gap: 12,
+          gap: 14,
           marginBottom: 14,
           position: 'relative',
-          zIndex: 5,
+          zIndex: 6,
         }}
       >
-        <div style={{ maxWidth: 640 }}>
+        <div style={{ maxWidth: 620 }}>
           <div
             style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
               fontFamily: 'var(--font-mono)',
               fontSize: 10.5,
               fontWeight: 700,
@@ -103,7 +177,8 @@ export default function OrbitalLibrary3D({
               textTransform: 'uppercase',
             }}
           >
-            {eyebrow}
+            <Orbit size={13} />
+            <span>{eyebrow}</span>
           </div>
           <h2
             style={{
@@ -130,48 +205,171 @@ export default function OrbitalLibrary3D({
           </p>
         </div>
 
-        <div
-          style={{
-            fontFamily: 'var(--font-mono)',
-            fontSize: 11,
-            color: '#E6CB97',
-            background: 'rgba(12, 7, 5, 0.72)',
-            border: '1px solid rgba(196, 160, 104, 0.30)',
-            borderRadius: 999,
-            padding: '6px 14px',
-          }}
-        >
-          {items.length} {items.length === 1 ? 'Volume' : 'Volumes'} in Orbit
+        {/* Interactive Orbital Telemetry & Controls */}
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+          <button
+            type="button"
+            onClick={() => setIsManuallyPaused((p) => !p)}
+            aria-label={isManuallyPaused ? 'Resume orbital motion' : 'Pause orbital motion'}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              fontFamily: 'var(--font-mono)',
+              fontSize: 11,
+              color: isManuallyPaused ? '#18100B' : '#E6CB97',
+              background: isManuallyPaused ? '#C4A068' : 'rgba(12, 7, 5, 0.76)',
+              border: '1px solid rgba(196, 160, 104, 0.38)',
+              borderRadius: 999,
+              padding: '6px 12px',
+              cursor: 'pointer',
+            }}
+          >
+            {isManuallyPaused ? <Play size={12} /> : <Pause size={12} />}
+            <span>{isManuallyPaused ? 'Resume' : 'Pause'}</span>
+          </button>
+
+          <div
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 2,
+              background: 'rgba(12, 7, 5, 0.76)',
+              border: '1px solid rgba(196, 160, 104, 0.30)',
+              borderRadius: 999,
+              padding: 3,
+            }}
+          >
+            {([0.6, 1, 1.8] as const).map((spd) => (
+              <button
+                key={spd}
+                type="button"
+                onClick={() => setSpeedMultiplier(spd)}
+                style={{
+                  fontFamily: 'var(--font-mono)',
+                  fontSize: 10.5,
+                  padding: '3px 8px',
+                  borderRadius: 999,
+                  border: 'none',
+                  cursor: 'pointer',
+                  background: speedMultiplier === spd ? '#C4A068' : 'transparent',
+                  color: speedMultiplier === spd ? '#18100B' : '#D8CBB2',
+                  fontWeight: speedMultiplier === spd ? 700 : 500,
+                }}
+              >
+                {spd}x
+              </button>
+            ))}
+          </div>
+
+          <div
+            style={{
+              fontFamily: 'var(--font-mono)',
+              fontSize: 11,
+              color: '#E6CB97',
+              background: 'rgba(12, 7, 5, 0.76)',
+              border: '1px solid rgba(196, 160, 104, 0.30)',
+              borderRadius: 999,
+              padding: '6px 12px',
+            }}
+          >
+            {filteredItems.length} {filteredItems.length === 1 ? 'Volume' : 'Volumes'} in Orbit
+          </div>
         </div>
       </div>
+
+      {/* Source Filter Chips + Live Telemetry Readout */}
+      {items.length > 0 && (
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: 10,
+            marginBottom: 8,
+            position: 'relative',
+            zIndex: 6,
+          }}
+        >
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {(
+              [
+                { id: 'all', label: `All (${counts.all})` },
+                { id: 'document', label: `Documents (${counts.document})` },
+                { id: 'journal', label: `Journal (${counts.journal})` },
+                { id: 'memory', label: `Memories (${counts.memory})` },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setSourceFilter(tab.id)}
+                style={{
+                  fontFamily: 'var(--font-mono)',
+                  fontSize: 10.5,
+                  padding: '4px 10px',
+                  borderRadius: 999,
+                  border: sourceFilter === tab.id ? '1px solid #C4A068' : '1px solid rgba(196, 160, 104, 0.22)',
+                  background: sourceFilter === tab.id ? 'rgba(196, 160, 104, 0.2)' : 'rgba(12, 7, 5, 0.55)',
+                  color: sourceFilter === tab.id ? '#FBF7ED' : '#C8B79F',
+                  cursor: 'pointer',
+                }}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <div
+            style={{
+              fontFamily: 'var(--font-mono)',
+              fontSize: 11,
+              color: hoveredBook ? '#F3DDAE' : '#9C8A74',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+            }}
+          >
+            <Compass size={12} style={{ color: '#C4A068' }} />
+            <span>
+              {hoveredBook
+                ? `${hoveredBook.title} • ${hoveredBook.category} (${hoveredBook.date})`
+                : 'Hover any orbiting volume to lock telemetry'}
+            </span>
+          </div>
+        </div>
+      )}
 
       {/* 3D Solar-System Orbital Stage */}
       <div
         style={{
           position: 'relative',
           width: '100%',
-          height: 'clamp(360px, 46vw, 480px)',
-          perspective: '1100px',
+          height: 'clamp(360px, 46vw, 490px)',
+          perspective: '1150px',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           overflow: 'hidden',
+          zIndex: 3,
         }}
       >
-        {/* Warm Radial Floor Glow */}
+        {/* Cosmic Nebula & Warm Radial Core Glow */}
         <div
           aria-hidden="true"
           style={{
             position: 'absolute',
-            width: 'min(580px, 90%)',
-            height: 200,
+            width: 'min(640px, 94%)',
+            height: 230,
             borderRadius: '50%',
-            background: 'radial-gradient(ellipse, rgba(196, 160, 104, 0.16) 0%, transparent 70%)',
+            background:
+              'radial-gradient(ellipse, rgba(196, 160, 104, 0.22) 0%, rgba(124, 48, 36, 0.12) 45%, transparent 72%)',
             pointerEvents: 'none',
           }}
         />
 
-        {/* Central Glowing LifeSphere Core */}
+        {/* Central Glowing LifeSphere Solar Core */}
         <div
           style={{
             position: 'relative',
@@ -184,15 +382,16 @@ export default function OrbitalLibrary3D({
           }}
         >
           <motion.div
-            animate={prefersReduced ? undefined : { scale: [1, 1.08, 1] }}
-            transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
+            animate={prefersReduced ? undefined : { scale: [1, 1.09, 1] }}
+            transition={{ duration: 4.2, repeat: Infinity, ease: 'easeInOut' }}
             style={{
-              width: 56,
-              height: 56,
+              width: 62,
+              height: 62,
               borderRadius: '50%',
-              background: 'radial-gradient(circle at 35% 30%, #F3DDAE, #C4A068 48%, #6B4A1E)',
-              boxShadow: '0 0 42px rgba(196, 160, 104, 0.65), 0 0 80px rgba(196, 160, 104, 0.25)',
-              border: '1px solid rgba(243, 221, 174, 0.6)',
+              background: 'radial-gradient(circle at 35% 30%, #FFF3D1, #E6CB97 30%, #C4A068 62%, #6B4A1E 100%)',
+              boxShadow:
+                '0 0 36px rgba(243, 221, 174, 0.75), 0 0 84px rgba(196, 160, 104, 0.35), inset 0 0 14px rgba(255, 255, 255, 0.45)',
+              border: '1px solid rgba(255, 243, 209, 0.72)',
             }}
           />
           <span
@@ -200,8 +399,8 @@ export default function OrbitalLibrary3D({
               marginTop: 8,
               fontFamily: 'var(--font-mono)',
               fontSize: 9.5,
-              letterSpacing: '0.14em',
-              color: '#E6CB97',
+              letterSpacing: '0.16em',
+              color: '#F3DDAE',
               textTransform: 'uppercase',
             }}
           >
@@ -209,7 +408,7 @@ export default function OrbitalLibrary3D({
           </span>
         </div>
 
-        {/* Empty State Single Book */}
+        {/* Empty State */}
         {orbits.length === 0 && (
           <div
             style={{
@@ -224,10 +423,10 @@ export default function OrbitalLibrary3D({
             <div
               style={{
                 position: 'absolute',
-                width: 260,
-                height: 110,
+                width: 280,
+                height: 116,
                 borderRadius: '50%',
-                border: '1px dashed rgba(196, 160, 104, 0.35)',
+                border: '1px dashed rgba(196, 160, 104, 0.38)',
                 pointerEvents: 'none',
               }}
             />
@@ -236,7 +435,7 @@ export default function OrbitalLibrary3D({
               whileHover={prefersReduced ? undefined : { y: -6, scale: 1.04 }}
               onClick={onEmptyAction}
               style={{
-                marginTop: 120,
+                marginTop: 128,
                 padding: '14px 22px',
                 borderRadius: 10,
                 background: 'linear-gradient(145deg, #2C1C12 0%, #18100B 100%)',
@@ -253,21 +452,22 @@ export default function OrbitalLibrary3D({
               <BookOpen size={20} style={{ color: '#C4A068', flexShrink: 0 }} />
               <div>
                 <div style={{ fontFamily: 'var(--font-display)', fontSize: 17, fontWeight: 600 }}>
-                  Your Orbital Library is Empty
+                  {items.length === 0 ? 'Your Orbital Library is Empty' : `No ${sourceFilter} volumes in orbit`}
                 </div>
                 <div style={{ fontSize: 12, color: '#D8CBB2' }}>
-                  {emptyActionLabel}
+                  {items.length === 0 ? emptyActionLabel : 'Switch filter above to explore other records'}
                 </div>
               </div>
-              {onEmptyAction && <Plus size={16} style={{ color: '#C4A068' }} />}
+              {items.length === 0 && onEmptyAction && <Plus size={16} style={{ color: '#C4A068' }} />}
             </motion.button>
           </div>
         )}
 
         {/* Concentric Tilted 3D Orbital Rings */}
         {orbits.map((orbit) => {
-          const isPaused = pausedOrbit === orbit.orbitIndex || Boolean(selectedBook);
-          const duration = prefersReduced ? 240 : orbit.duration;
+          const isPaused =
+            isManuallyPaused || pausedOrbit === orbit.orbitIndex || Boolean(selectedBook);
+          const duration = prefersReduced ? 240 : Math.max(8, orbit.duration / speedMultiplier);
           return (
             <div
               key={orbit.orbitIndex}
@@ -284,14 +484,21 @@ export default function OrbitalLibrary3D({
                 pointerEvents: 'none',
               }}
             >
-              {/* Warm Gold Orbital Trail */}
+              {/* Luminous Gold Orbital Track */}
               <div
                 style={{
                   position: 'absolute',
                   inset: 0,
                   borderRadius: '50%',
-                  border: '1px solid rgba(196, 160, 104, 0.28)',
-                  boxShadow: '0 0 18px rgba(196, 160, 104, 0.08)',
+                  border:
+                    pausedOrbit === orbit.orbitIndex
+                      ? '1.5px solid rgba(243, 221, 174, 0.62)'
+                      : '1px solid rgba(196, 160, 104, 0.30)',
+                  boxShadow:
+                    pausedOrbit === orbit.orbitIndex
+                      ? '0 0 28px rgba(196, 160, 104, 0.24)'
+                      : '0 0 18px rgba(196, 160, 104, 0.08)',
+                  transition: 'all 0.25s ease',
                 }}
               />
 
@@ -309,6 +516,7 @@ export default function OrbitalLibrary3D({
                 {orbit.books.map((book, bIdx) => {
                   const angle = (360 / orbit.books.length) * bIdx;
                   const binding = BOOK_BINDINGS[(orbit.orbitIndex * 3 + bIdx) % BOOK_BINDINGS.length];
+                  const isHovered = hoveredBook?.id === book.id;
                   return (
                     <div
                       key={book.id}
@@ -321,7 +529,6 @@ export default function OrbitalLibrary3D({
                         pointerEvents: 'auto',
                       }}
                     >
-                      {/* Counter-rotate wrapper so the book stays upright as the ring spins */}
                       <div
                         style={{
                           transformStyle: 'preserve-3d',
@@ -332,21 +539,33 @@ export default function OrbitalLibrary3D({
                       >
                         <button
                           type="button"
-                          onMouseEnter={() => setPausedOrbit(orbit.orbitIndex)}
-                          onMouseLeave={() => setPausedOrbit(null)}
-                          onFocus={() => setPausedOrbit(orbit.orbitIndex)}
-                          onBlur={() => setPausedOrbit(null)}
+                          onMouseEnter={() => {
+                            setPausedOrbit(orbit.orbitIndex);
+                            setHoveredBook(book);
+                          }}
+                          onMouseLeave={() => {
+                            setPausedOrbit(null);
+                            setHoveredBook(null);
+                          }}
+                          onFocus={() => {
+                            setPausedOrbit(orbit.orbitIndex);
+                            setHoveredBook(book);
+                          }}
+                          onBlur={() => {
+                            setPausedOrbit(null);
+                            setHoveredBook(null);
+                          }}
                           onClick={() => setSelectedBook(book)}
                           aria-label={`Open ${book.title} (${book.category})`}
                           className="ls-3d-hardcover-btn"
                           style={{
                             position: 'relative',
-                            width: 68,
-                            height: 96,
-                            marginLeft: -34,
-                            marginTop: -48,
+                            width: 70,
+                            height: 98,
+                            marginLeft: -35,
+                            marginTop: -49,
                             transformStyle: 'preserve-3d',
-                            transform: 'rotateY(-18deg)',
+                            transform: isHovered ? 'rotateY(-6deg) scale(1.12) translateY(-6px)' : 'rotateY(-18deg)',
                             background: 'transparent',
                             border: 'none',
                             padding: 0,
@@ -361,8 +580,10 @@ export default function OrbitalLibrary3D({
                               inset: 0,
                               borderRadius: '3px 7px 7px 3px',
                               background: binding.cover,
-                              border: `1px solid ${binding.accent}88`,
-                              boxShadow: '0 10px 22px rgba(12, 7, 5, 0.65)',
+                              border: `1px solid ${isHovered ? '#F3DDAE' : `${binding.accent}88`}`,
+                              boxShadow: isHovered
+                                ? `0 14px 32px ${binding.glow}, 0 0 22px rgba(243, 221, 174, 0.35)`
+                                : '0 10px 22px rgba(12, 7, 5, 0.65)',
                               padding: '8px 7px',
                               display: 'flex',
                               flexDirection: 'column',
@@ -412,7 +633,7 @@ export default function OrbitalLibrary3D({
                             </span>
                           </div>
 
-                          {/* Left Book Spine (3D Thickness) */}
+                          {/* Left Book Spine */}
                           <div
                             aria-hidden="true"
                             style={{
@@ -436,7 +657,8 @@ export default function OrbitalLibrary3D({
                               bottom: 2,
                               right: 0,
                               width: 12,
-                              background: 'repeating-linear-gradient(90deg, #EFE6D4 0px, #EFE6D4 2px, #D8CBB2 2px, #D8CBB2 3px)',
+                              background:
+                                'repeating-linear-gradient(90deg, #EFE6D4 0px, #EFE6D4 2px, #D8CBB2 2px, #D8CBB2 3px)',
                               transform: 'rotateY(90deg) translateZ(6px)',
                             }}
                           />
@@ -450,7 +672,7 @@ export default function OrbitalLibrary3D({
           );
         })}
 
-        {/* Selected Book Inspection Overlay */}
+        {/* Selected Volume / Planet Inspection Panel */}
         <AnimatePresence>
           {selectedBook && (
             <motion.div
@@ -461,12 +683,12 @@ export default function OrbitalLibrary3D({
               style={{
                 position: 'relative',
                 zIndex: 20,
-                width: 'min(440px, 94%)',
-                background: '#F5EFE2',
+                width: 'min(450px, 94%)',
+                background: 'linear-gradient(155deg, #FBF7ED 0%, #EFE6D4 100%)',
                 color: '#18100B',
-                borderRadius: 12,
-                border: '1px solid rgba(196, 160, 104, 0.6)',
-                boxShadow: '0 28px 64px rgba(12, 7, 5, 0.82)',
+                borderRadius: 14,
+                border: '1px solid rgba(196, 160, 104, 0.65)',
+                boxShadow: '0 28px 64px rgba(12, 7, 5, 0.85)',
                 padding: '22px 24px',
                 display: 'flex',
                 flexDirection: 'column',

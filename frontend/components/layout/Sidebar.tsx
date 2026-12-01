@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -161,10 +161,47 @@ export default function Sidebar({
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [defaultTariff, setDefaultTariff] = useState('bescom_domestic_2026');
   const [climateZone, setClimateZone] = useState('Bengaluru • Moderate Savanna');
+  const [activeHash, setActiveHash] = useState('');
+
+  useEffect(() => {
+    const syncHash = () => {
+      if (typeof window !== 'undefined') {
+        setActiveHash(window.location.hash || '');
+      }
+    };
+    syncHash();
+    window.addEventListener('hashchange', syncHash);
+    return () => window.removeEventListener('hashchange', syncHash);
+  }, [pathname]);
+
+  const hashTargetsByPath = useMemo(() => {
+    const map: Record<string, string[]> = {};
+    for (const item of PRIMARY_NAV) {
+      const hashIdx = item.href.indexOf('#');
+      if (hashIdx !== -1) {
+        const base = item.href.slice(0, hashIdx);
+        const hash = item.href.slice(hashIdx);
+        if (!map[base]) map[base] = [];
+        map[base].push(hash);
+      }
+    }
+    return map;
+  }, []);
 
   const isActive = (href: string) => {
-    if (href.includes('#')) return false;
-    return pathname === href || (href !== '/dashboard' && pathname.startsWith(href));
+    const hashIdx = href.indexOf('#');
+    if (hashIdx !== -1) {
+      const base = href.slice(0, hashIdx);
+      const hash = href.slice(hashIdx);
+      return pathname === base && activeHash === hash;
+    }
+    const matchesPath = pathname === href || (href !== '/dashboard' && pathname.startsWith(href));
+    if (!matchesPath) return false;
+    const siblingHashes = hashTargetsByPath[href];
+    if (siblingHashes && siblingHashes.includes(activeHash)) {
+      return false;
+    }
+    return true;
   };
 
   const renderNavItem = (item: NavItem, mobile = false) => {
@@ -177,6 +214,8 @@ export default function Sidebar({
         key={`${item.group}-${item.label}`}
         href={item.href}
         onClick={() => {
+          const hashIdx = item.href.indexOf('#');
+          setActiveHash(hashIdx !== -1 ? item.href.slice(hashIdx) : '');
           if (mobile && onCloseMobileDrawer) onCloseMobileDrawer();
         }}
         title={collapsed ? item.label : undefined}

@@ -660,7 +660,7 @@ export default function DashboardPage() {
 
               <div className="lg-twin-workspace-grid">
                 <div style={{ minWidth: 0 }}>
-                  {!isMobile && twinViewMode === '3d' && rooms.length > 0 ? (
+                  {!isMobile && twinViewMode === '3d' ? (
                     <House3DCanvas
                       rooms={rooms}
                       appliances={appliances}

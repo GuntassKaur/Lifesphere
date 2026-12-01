@@ -979,11 +979,11 @@ export default function AdaptiveHouseholdTwinPage() {
           </div>
 
           {/* 2D SVG Architectural Blueprint OR 3D Three.js Home Twin */}
-          {twinRenderMode === '3d' && modifiedBreakdown ? (
+          {twinRenderMode === '3d' ? (
             <div style={{ marginBottom: 16 }}>
               <House3DCanvas
-                rooms={modifiedBreakdown.room_breakdown}
-                appliances={modifiedBreakdown.appliance_breakdown}
+                rooms={modifiedBreakdown?.room_breakdown ?? []}
+                appliances={modifiedBreakdown?.appliance_breakdown ?? []}
                 selectedRoomName={selectedRoomName}
                 selectedApplianceId={selectedApplianceId}
                 onSelectRoom={setSelectedRoomName}

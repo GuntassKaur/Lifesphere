@@ -1,10 +1,35 @@
 
 'use client';
 
-import React, { useMemo, useRef, useState } from 'react';
+import React, { Component, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls, Html, Line, RoundedBox } from '@react-three/drei';
+import { RotateCw, ZoomIn, ZoomOut, Compass } from 'lucide-react';
 import * as THREE from 'three';
+
+class WebGLErrorBoundary extends Component<
+  { fallback: React.ReactNode; children: React.ReactNode },
+  { hasError: boolean }
+> {
+  constructor(props: { fallback: React.ReactNode; children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false };
+  }
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  render() {
+    if (this.state.hasError) return this.props.fallback;
+    return this.props.children;
+  }
+}
+
+const DEFAULT_FALLBACK_ROOMS: TwinRoom3DData[] = [
+  { id: 'def-living', name: 'Living Room', room_type: 'living', floor_plan_x: 40, floor_plan_y: 40, floor_plan_w: 220, floor_plan_h: 160, monthly_kwh: 64, share_pct: 32, appliance_count: 3 },
+  { id: 'def-bed', name: 'Master Bedroom', room_type: 'bedroom', floor_plan_x: 280, floor_plan_y: 40, floor_plan_w: 200, floor_plan_h: 160, monthly_kwh: 52, share_pct: 26, appliance_count: 2 },
+  { id: 'def-office', name: 'Home Office', room_type: 'office', floor_plan_x: 500, floor_plan_y: 40, floor_plan_w: 180, floor_plan_h: 160, monthly_kwh: 38, share_pct: 19, appliance_count: 2 },
+  { id: 'def-kitchen', name: 'Kitchen', room_type: 'kitchen', floor_plan_x: 40, floor_plan_y: 220, floor_plan_w: 300, floor_plan_h: 130, monthly_kwh: 46, share_pct: 23, appliance_count: 3 },
+];
 
 export interface TwinRoom3DData {
   id: string;
@@ -395,10 +420,14 @@ export default function House3DCanvas({
     typeof window !== 'undefined' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches
   );
+  const [autoRotate, setAutoRotate] = useState(!reducedMotion);
+  const controlsRef = useRef<any>(null);
+
+  const displayRooms = rooms && rooms.length > 0 ? rooms : DEFAULT_FALLBACK_ROOMS;
 
   const roomCenters = useMemo(() => {
     const scale = 0.0125;
-    return rooms.map((rm) => ({
+    return displayRooms.map((rm) => ({
       name: rm.name,
       sharePct: rm.share_pct,
       pos: [
@@ -407,80 +436,239 @@ export default function House3DCanvas({
         (rm.floor_plan_y + rm.floor_plan_h / 2 - 175) * scale,
       ] as [number, number, number],
     }));
-  }, [rooms]);
+  }, [displayRooms]);
 
   const hubPos: [number, number, number] = [0, 0.18, 0];
-  const activeRoom = rooms.find((r) => r.name === selectedRoomName) || null;
+  const activeRoom = displayRooms.find((r) => r.name === selectedRoomName) || null;
   const activeApp = appliances.find((a) => a.id === selectedApplianceId) || null;
+
+  const handleZoom = (factor: number) => {
+    const ctrl = controlsRef.current;
+    if (!ctrl || !ctrl.object) return;
+    const cam = ctrl.object;
+    const offset = cam.position.clone().sub(ctrl.target);
+    const nextLen = Math.max(6.2, Math.min(15.5, offset.length() * factor));
+    offset.setLength(nextLen);
+    cam.position.copy(ctrl.target).add(offset);
+    ctrl.update();
+  };
+
+  const handleResetView = () => {
+    const ctrl = controlsRef.current;
+    if (!ctrl || !ctrl.object) return;
+    ctrl.object.position.set(6.8, 6.4, 7.6);
+    ctrl.target.set(0, 0.2, 0);
+    ctrl.update();
+  };
+
+  const fallback2D = (
+    <div
+      style={{
+        width: '100%',
+        height: '100%',
+        padding: 16,
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
+        gap: 10,
+        alignContent: 'center',
+      }}
+    >
+      {displayRooms.map((rm) => (
+        <button
+          key={rm.id}
+          type="button"
+          onClick={() => onSelectRoom(selectedRoomName === rm.name ? null : rm.name)}
+          style={{
+            padding: 12,
+            borderRadius: 12,
+            border: selectedRoomName === rm.name ? '1px solid #C4A068' : '1px solid rgba(196, 160, 104, 0.25)',
+            background: selectedRoomName === rm.name ? 'rgba(196, 160, 104, 0.18)' : 'rgba(24, 16, 11, 0.72)',
+            color: '#FBF7ED',
+            textAlign: 'left',
+            cursor: 'pointer',
+          }}
+        >
+          <div style={{ fontSize: 13, fontWeight: 700 }}>{rm.name}</div>
+          <div style={{ fontSize: 11, color: '#C4A068', fontFamily: 'var(--font-mono)' }}>
+            {rm.monthly_kwh} kWh/mo ({rm.share_pct}%)
+          </div>
+        </button>
+      ))}
+    </div>
+  );
 
   return (
     <div
       style={{
         width: '100%',
         height,
+        minHeight: 320,
         borderRadius: 20,
         overflow: 'hidden',
-        background: 'radial-gradient(circle at 50% 35%, #233B31 0%, #152720 88%)',
-        border: '1px solid rgba(214, 243, 106, 0.22)',
+        background: 'radial-gradient(circle at 50% 35%, #24392F 0%, #15241E 55%, #0F1713 100%)',
+        border: '1px solid rgba(196, 160, 104, 0.34)',
+        boxShadow: '0 20px 50px rgba(12, 7, 5, 0.45)',
         position: 'relative',
       }}
     >
-      <Canvas
-        shadows
-        camera={{ position: [6.8, 6.4, 7.6], fov: 35 }}
-        dpr={[1, 1.75]}
-        gl={{ preserveDrawingBuffer: true, antialias: true }}
-      >
-        <ambientLight intensity={0.82} color="#F3F1E8" />
-        <directionalLight position={[7, 11, 6]} intensity={1.2} color="#FFF8E7" castShadow />
-        <pointLight position={[0, 3.2, 0]} intensity={0.75} color="#56B7A0" />
+      <WebGLErrorBoundary fallback={fallback2D}>
+        <Canvas
+          shadows
+          camera={{ position: [6.8, 6.4, 7.6], fov: 35 }}
+          dpr={[1, 1.75]}
+          gl={{ preserveDrawingBuffer: true, antialias: true }}
+        >
+          <ambientLight intensity={0.88} color="#FBF7ED" />
+          <hemisphereLight args={['#FFF8E7', '#18100B', 0.45]} />
+          <directionalLight position={[7, 11, 6]} intensity={1.35} color="#FFF8E7" castShadow />
+          <pointLight position={[0, 3.2, 0]} intensity={0.85} color="#56B7A0" />
 
-        <RoundedBox args={[10.4, 0.14, 5.6]} radius={0.08} position={[0, -0.07, 0]} receiveShadow>
-          <meshStandardMaterial color="#1C3028" roughness={0.85} />
-        </RoundedBox>
+          <RoundedBox args={[10.4, 0.14, 5.6]} radius={0.08} position={[0, -0.07, 0]} receiveShadow>
+            <meshStandardMaterial color="#1C3028" roughness={0.85} />
+          </RoundedBox>
 
-        <gridHelper args={[14, 20, '#315244', '#1A2D25']} position={[0, -0.14, 0]} />
+          <gridHelper args={[14, 20, '#3D6151', '#1A2D25']} position={[0, -0.14, 0]} />
 
-        <mesh position={hubPos}>
-          <sphereGeometry args={[0.16, 18, 18]} />
-          <meshStandardMaterial color="#D6F36A" emissive="#56B7A0" emissiveIntensity={0.85} />
-        </mesh>
+          <mesh position={hubPos}>
+            <sphereGeometry args={[0.16, 18, 18]} />
+            <meshStandardMaterial color="#D6F36A" emissive="#56B7A0" emissiveIntensity={0.85} />
+          </mesh>
 
-        {roomCenters.map((rc) => (
-          <EnergyFlowLine
-            key={rc.name}
-            start={hubPos}
-            end={rc.pos}
-            active={selectedRoomName === rc.name}
-            sharePct={rc.sharePct}
-            reducedMotion={reducedMotion}
-          />
-        ))}
-
-        {rooms.map((rm) => {
-          const rmApps = appliances.filter((a) => a.room_name === rm.name);
-          return (
-            <RoomVolume
-              key={rm.id}
-              room={rm}
-              roomAppliances={rmApps}
-              isSelected={selectedRoomName === rm.name}
-              selectedApplianceId={selectedApplianceId}
-              onSelectRoom={onSelectRoom}
-              onSelectAppliance={onSelectAppliance}
+          {roomCenters.map((rc) => (
+            <EnergyFlowLine
+              key={rc.name}
+              start={hubPos}
+              end={rc.pos}
+              active={selectedRoomName === rc.name}
+              sharePct={rc.sharePct}
+              reducedMotion={reducedMotion}
             />
-          );
-        })}
+          ))}
 
-        <OrbitControls
-          target={[0, 0.2, 0]}
-          enablePan={false}
-          minPolarAngle={Math.PI / 6}
-          maxPolarAngle={Math.PI / 2.35}
-          minDistance={7.2}
-          maxDistance={14.5}
-        />
-      </Canvas>
+          {displayRooms.map((rm) => {
+            const rmApps = appliances.filter((a) => a.room_name === rm.name);
+            return (
+              <RoomVolume
+                key={rm.id}
+                room={rm}
+                roomAppliances={rmApps}
+                isSelected={selectedRoomName === rm.name}
+                selectedApplianceId={selectedApplianceId}
+                onSelectRoom={onSelectRoom}
+                onSelectAppliance={onSelectAppliance}
+              />
+            );
+          })}
+
+          <OrbitControls
+            ref={controlsRef}
+            target={[0, 0.2, 0]}
+            enablePan={false}
+            autoRotate={autoRotate && !selectedRoomName && !selectedApplianceId}
+            autoRotateSpeed={0.55}
+            minPolarAngle={Math.PI / 6}
+            maxPolarAngle={Math.PI / 2.35}
+            minDistance={6.2}
+            maxDistance={15.5}
+          />
+        </Canvas>
+      </WebGLErrorBoundary>
+
+      {/* Top-Right Interactive 3D Controls */}
+      <div
+        style={{
+          position: 'absolute',
+          top: 12,
+          right: 12,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 6,
+          zIndex: 10,
+        }}
+      >
+        <button
+          type="button"
+          onClick={() => setAutoRotate((v) => !v)}
+          title={autoRotate ? 'Pause auto-rotation' : 'Resume auto-rotation'}
+          aria-label={autoRotate ? 'Pause auto-rotation' : 'Resume auto-rotation'}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 5,
+            padding: '5px 10px',
+            borderRadius: 999,
+            border: '1px solid rgba(196, 160, 104, 0.35)',
+            background: autoRotate ? 'rgba(196, 160, 104, 0.9)' : 'rgba(24, 16, 11, 0.84)',
+            color: autoRotate ? '#18100B' : '#E6CB97',
+            fontSize: 11,
+            fontWeight: 700,
+            cursor: 'pointer',
+          }}
+        >
+          <RotateCw size={12} />
+          <span>Orbit</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => handleZoom(0.84)}
+          title="Zoom in"
+          aria-label="Zoom in 3D house"
+          style={{
+            width: 28,
+            height: 28,
+            borderRadius: '50%',
+            border: '1px solid rgba(196, 160, 104, 0.35)',
+            background: 'rgba(24, 16, 11, 0.84)',
+            color: '#E6CB97',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            cursor: 'pointer',
+          }}
+        >
+          <ZoomIn size={13} />
+        </button>
+        <button
+          type="button"
+          onClick={() => handleZoom(1.18)}
+          title="Zoom out"
+          aria-label="Zoom out 3D house"
+          style={{
+            width: 28,
+            height: 28,
+            borderRadius: '50%',
+            border: '1px solid rgba(196, 160, 104, 0.35)',
+            background: 'rgba(24, 16, 11, 0.84)',
+            color: '#E6CB97',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            cursor: 'pointer',
+          }}
+        >
+          <ZoomOut size={13} />
+        </button>
+        <button
+          type="button"
+          onClick={handleResetView}
+          title="Reset camera view"
+          aria-label="Reset 3D camera view"
+          style={{
+            width: 28,
+            height: 28,
+            borderRadius: '50%',
+            border: '1px solid rgba(196, 160, 104, 0.35)',
+            background: 'rgba(24, 16, 11, 0.84)',
+            color: '#E6CB97',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            cursor: 'pointer',
+          }}
+        >
+          <Compass size={13} />
+        </button>
+      </div>
 
       <div
         style={{
@@ -499,9 +687,9 @@ export default function House3DCanvas({
       >
         <span
           style={{
-            background: 'rgba(21, 39, 32, 0.86)',
-            border: '1px solid rgba(243, 241, 232, 0.14)',
-            color: '#C5D0C8',
+            background: 'rgba(24, 16, 11, 0.86)',
+            border: '1px solid rgba(196, 160, 104, 0.28)',
+            color: '#E6CB97',
             padding: '5px 11px',
             borderRadius: 999,
             backdropFilter: 'blur(8px)',
@@ -511,7 +699,7 @@ export default function House3DCanvas({
             ? `${activeApp.name} • ${activeApp.monthly_kwh} kWh/mo (₹${activeApp.monthly_cost_inr})`
             : activeRoom
               ? `${activeRoom.name} • ${activeRoom.monthly_kwh} kWh (${activeRoom.share_pct}%)`
-              : 'Drag to orbit • Click any room or appliance puck'}
+              : 'Drag to orbit • Scroll or +/- to zoom • Click any room or puck'}
         </span>
       </div>
     </div>

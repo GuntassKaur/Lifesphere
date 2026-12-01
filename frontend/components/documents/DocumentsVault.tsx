@@ -110,6 +110,8 @@ export default function DocumentsVault() {
   const [uploadStage, setUploadStage] = useState<string | null>(null);
   const [activeCollection, setActiveCollection] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const loadDocuments = useCallback(async () => {
     setLoading(true);
@@ -148,6 +150,7 @@ export default function DocumentsVault() {
       setUploadStage('Uploading to Private Vault…');
       const uploaded = await apiService.uploadDocument(file);
       const docId = uploaded.document_id;
+      await loadDocuments();
 
       setUploadStage('Extracting OCR text…');
       await apiService.processDocument(docId);
@@ -177,23 +180,33 @@ export default function DocumentsVault() {
     }
   };
 
-  const handleDelete = async (id: string, title: string) => {
+  const handleDelete = (id: string, title: string) => {
+    setDeleteTarget({ id, title });
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteTarget || isDeleting) return;
+    setIsDeleting(true);
+    const { id, title } = deleteTarget;
     try {
       await apiService.deleteDocument(id);
       setDocuments((prev) => prev.filter((d) => d.id !== id));
+      setDeleteTarget(null);
       addNotification({
         type: 'success',
         title: 'Document Deleted',
-        message: `"${title}" removed from vault.`,
+        message: `"${title}" permanently removed from vault & storage.`,
         duration: 3000,
       });
     } catch {
       addNotification({
         type: 'warning',
         title: 'Delete Failed',
-        message: `Could not delete "${title}".`,
+        message: `Could not delete "${title}". Please try again.`,
         duration: 3500,
       });
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -847,10 +860,12 @@ export default function DocumentsVault() {
                           <span>Remind</span>
                         </button>
                         <button
+                          type="button"
                           onClick={(e) => {
                             e.stopPropagation();
                             handleDelete(doc.id, doc.title);
                           }}
+                          aria-label={`Delete ${doc.title}`}
                           style={{
                             display: 'inline-flex',
                             alignItems: 'center',
@@ -858,13 +873,16 @@ export default function DocumentsVault() {
                             fontSize: 12,
                             fontWeight: 700,
                             color: '#963B2D',
-                            background: 'none',
-                            border: 'none',
+                            background: 'rgba(150, 59, 45, 0.08)',
+                            border: '1px solid rgba(150, 59, 45, 0.22)',
+                            borderRadius: 6,
+                            padding: '3px 8px',
                             cursor: 'pointer',
                           }}
                           title="Delete document"
                         >
                           <Trash2 size={12} />
+                          <span>Delete</span>
                         </button>
                       </div>
                     </div>
@@ -914,6 +932,81 @@ export default function DocumentsVault() {
 
       {/* Document Intelligence Modal Viewer */}
       <DocumentViewer />
+
+      {/* Delete Confirmation Dialog */}
+      {deleteTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-doc-title"
+          onClick={() => !isDeleting && setDeleteTarget(null)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 60,
+            background: 'rgba(12, 7, 5, 0.65)',
+            backdropFilter: 'blur(4px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 16,
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '100%',
+              maxWidth: 420,
+              background: '#FAF7F0',
+              border: '1px solid rgba(196, 160, 104, 0.45)',
+              borderRadius: 14,
+              padding: 24,
+              boxShadow: '0 24px 60px rgba(12, 7, 5, 0.5)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
+              <div style={{ width: 34, height: 34, borderRadius: 8, background: 'rgba(150, 59, 45, 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#963B2D' }}>
+                <Trash2 size={16} />
+              </div>
+              <h3 id="delete-doc-title" style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: 20, fontWeight: 600, color: '#18100B' }}>
+                Delete Document?
+              </h3>
+            </div>
+            <p style={{ margin: '0 0 18px', fontSize: 13.5, lineHeight: 1.55, color: '#6F5F4A', fontFamily: 'var(--font-prose)' }}>
+              Are you sure you want to delete <strong style={{ color: '#18100B' }}>&ldquo;{deleteTarget.title}&rdquo;</strong>? This will remove the file from your vault and cloud storage.
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => setDeleteTarget(null)}
+                className="ls-btn-secondary"
+                style={{ padding: '8px 14px' }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={confirmDelete}
+                style={{
+                  padding: '8px 16px',
+                  borderRadius: 8,
+                  border: 'none',
+                  background: '#963B2D',
+                  color: '#FBF7ED',
+                  fontSize: 12.5,
+                  fontWeight: 700,
+                  cursor: isDeleting ? 'not-allowed' : 'pointer',
+                  opacity: isDeleting ? 0.65 : 1,
+                }}
+              >
+                {isDeleting ? 'Deleting…' : 'Confirm Delete'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

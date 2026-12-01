@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { Sparkles, ArrowRight, ShieldCheck, Mail, Lock, User } from 'lucide-react';
+import { Sparkles, ArrowRight, ShieldCheck, Mail, Lock, User, Eye, EyeOff } from 'lucide-react';
 import { useAuthStore } from '@/store/useAuthStore';
 
 export default function LoginPage() {
@@ -14,16 +14,39 @@ export default function LoginPage() {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('test@lifesphere.ai');
   const [password, setPassword] = useState('Password123!');
+  const [showPassword, setShowPassword] = useState(false);
+  const [validationError, setValidationError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     clearError();
+    setValidationError(null);
+
+    const cleanEmail = email.trim();
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      setValidationError('Please enter a valid email address.');
+      return;
+    }
+
+    if (mode === 'register') {
+      if (fullName.trim().length < 2) {
+        setValidationError('Full name must be at least 2 characters.');
+        return;
+      }
+      if (password.length < 6) {
+        setValidationError('Password must be at least 6 characters.');
+        return;
+      }
+    } else if (!password) {
+      setValidationError('Please enter your password.');
+      return;
+    }
 
     let success = false;
     if (mode === 'login') {
-      success = await login(email, password);
+      success = await login(cleanEmail, password);
     } else {
-      success = await register(fullName, email, password);
+      success = await register(fullName.trim(), cleanEmail, password);
     }
 
     if (success) {
@@ -99,7 +122,7 @@ export default function LoginPage() {
         >
           <button
             type="button"
-            onClick={() => { setMode('login'); clearError(); }}
+            onClick={() => { setMode('login'); clearError(); setValidationError(null); }}
             className={`py-2 rounded-md transition-all cursor-pointer ${
               mode === 'login'
                 ? 'bg-[#18100B] text-[#FBF7ED] shadow-xs'
@@ -110,7 +133,7 @@ export default function LoginPage() {
           </button>
           <button
             type="button"
-            onClick={() => { setMode('register'); clearError(); }}
+            onClick={() => { setMode('register'); clearError(); setValidationError(null); }}
             className={`py-2 rounded-md transition-all cursor-pointer ${
               mode === 'register'
                 ? 'bg-[#18100B] text-[#FBF7ED] shadow-xs'
@@ -122,9 +145,9 @@ export default function LoginPage() {
         </div>
 
         {/* Error message alert */}
-        {error && (
-          <div className="p-3.5 rounded-lg bg-[#FDF2F0] border border-[#963B2D]/40 text-xs text-[#963B2D] font-medium">
-            {error}
+        {(validationError || error) && (
+          <div role="alert" className="p-3.5 rounded-lg bg-[#FDF2F0] border border-[#963B2D]/40 text-xs text-[#963B2D] font-medium">
+            {validationError || error}
           </div>
         )}
 
@@ -165,15 +188,25 @@ export default function LoginPage() {
           <div className="space-y-1">
             <label className="text-[11px] font-bold uppercase tracking-wider text-[#6F5F4A]">Password</label>
             <div className="flex items-center gap-2 px-3.5 py-2.5 bg-[#FBF7ED] border border-[rgba(110,82,52,0.24)] rounded-lg focus-within:border-[#9C7A47]">
-              <Lock size={15} className="text-[#9C7A47]" />
+              <Lock size={15} className="text-[#9C7A47] shrink-0" />
               <input
-                type="password"
+                type={showPassword ? 'text' : 'password'}
                 required
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) => { setPassword(e.target.value); setValidationError(null); }}
                 placeholder="••••••••"
+                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
                 className="w-full text-xs text-[#18100B] bg-transparent focus:outline-none"
               />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                title={showPassword ? 'Hide password' : 'Show password'}
+                className="text-[#9C7A47] hover:text-[#18100B] transition-colors cursor-pointer shrink-0 p-0.5"
+              >
+                {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+              </button>
             </div>
           </div>
 
