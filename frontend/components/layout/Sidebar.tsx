@@ -143,9 +143,8 @@ const PRIMARY_NAV: NavItem[] = [
   { label: 'External Storage',        href: '/space#external',         icon: Warehouse,     group: 'SPACE',        accent: '#D9A27A' },
   { label: 'ReHome Marketplace',      href: '/rehome',                 icon: Repeat,        group: 'SPACE',        accent: '#D9A27A' },
 
-  // Module 5 & Module 6: LifeSphere Connect + FaceMatch Memories
+  // Module 5: LifeSphere Connect
   { label: 'Connect & Circles Chat',  href: '/connect',                icon: MessageSquare, group: 'CONNECT',      accent: '#9DBFA9' },
-  { label: 'FaceMatch Memories',      href: '/connect#facematch',      icon: Sparkles,      group: 'CONNECT',      accent: '#9DBFA9' },
 ];
 
 export default function Sidebar({

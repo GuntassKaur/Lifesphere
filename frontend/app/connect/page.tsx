@@ -426,31 +426,6 @@ export default function LifeSphereConnectPage() {
             )}
           </div>
         </section>
-
-        {/* ══ 3. MODULE 6: SMART MEMORY SHARING / FACEMATCH MEMORIES ══ */}
-        <section
-          id="facematch"
-          style={{
-            background: '#EFE6D4',
-            color: '#18100B',
-            borderRadius: 12,
-            padding: 'clamp(22px, 3vw, 32px)',
-            border: '1px solid rgba(110, 82, 52, 0.22)',
-          }}
-        >
-          <div style={{ maxWidth: 740 }}>
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, fontWeight: 700, color: '#9C7A47', letterSpacing: '0.1em', marginBottom: 4 }}>
-              MODULE 6 • SMART MEMORY SHARING / FACEMATCH MEMORIES
-            </div>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(1.45rem, 2.2vw, 1.95rem)', fontWeight: 600, color: '#18100B', margin: '0 0 8px' }}>
-              Biometric FaceMatch Engine Not Enabled Yet
-            </h2>
-            <p style={{ fontFamily: 'var(--font-prose)', fontSize: 13.5, color: '#4A3A2A', margin: 0, lineHeight: 1.65 }}>
-              LifeSphere Connect messaging, Circle invitations, and Timeline memory saving are live and backed by PostgreSQL.
-              Opt-in FaceMatch facial recognition and recipient gallery clustering require a dedicated biometric embedding service and are intentionally disabled here rather than simulated.
-            </p>
-          </div>
-        </section>
       </div>
     </AppShell>
   );

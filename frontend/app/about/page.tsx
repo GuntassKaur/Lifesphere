@@ -78,17 +78,17 @@ export default function AboutLifeSpherePage() {
     },
     {
       id: 'connect',
-      number: 'MODULES 05 & 06',
-      name: 'LifeSphere Connect & FaceMatch Memories',
+      number: 'MODULE 05',
+      name: 'LifeSphere Connect',
       accent: '#C4A068',
       href: '/connect',
       icon: Sparkles,
       description:
-        'Private 1:1, Family Circle, and Trip Group messaging using verified @ls-id handles (phone numbers hidden by default), zero-copy album sharing, and opt-in FaceMatch recipient galleries.',
+        'Private 1:1, Family Circle, and Trip Group messaging using verified @ls-id handles (phone numbers hidden by default) and Timeline memory sharing.',
       capabilities: [
-        'Verified @ls-id messaging & zero-copy album refs',
-        'Opt-in Face Profile & 4 album sharing modes',
-        'Manual review queue & guardian child-photo locks',
+        'Verified @ls-id handles & circle invitations',
+        'Private 1:1 and Family Circle messaging',
+        'Direct Timeline memory saving',
       ],
     },
     {

@@ -321,6 +321,7 @@ export default function AdaptiveHouseholdTwinPage() {
   const [newAppHours, setNewAppHours] = useState<string>('4');
 
   const loadUtilities = useCallback(async () => {
+    if (typeof window !== 'undefined' && !localStorage.getItem('token')) return;
     try {
       const rows = await apiService.getUtilityRecords();
       setUtilityRecords(Array.isArray(rows) ? rows : []);
