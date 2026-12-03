@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
@@ -61,12 +61,18 @@ export default function DashboardHeroOrbit({
   const [hoveredModule, setHoveredModule] = useState<OrbitModuleShortcut | null>(null);
 
   const firstName = userName?.trim().split(/\s+/)[0];
-  const todayLabel = new Date().toLocaleDateString('en-US', {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-  });
+  const [todayLabel, setTodayLabel] = useState<string>('\u00A0');
+
+  useEffect(() => {
+    setTodayLabel(
+      new Date().toLocaleDateString('en-US', {
+        weekday: 'long',
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric',
+      })
+    );
+  }, []);
 
   return (
     <section
