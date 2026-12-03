@@ -36,8 +36,8 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          background: '#080D16',
-          color: '#C2CCDA',
+          background: '#0C0705',
+          color: '#D8CBB2',
           fontSize: 14,
           fontFamily: 'var(--font-sans)',
         }}

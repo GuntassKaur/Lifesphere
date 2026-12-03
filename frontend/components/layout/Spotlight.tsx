@@ -80,7 +80,7 @@ export default function Spotlight() {
               width: '100%',
               maxWidth: 720,
               background: 'linear-gradient(180deg, #10192B 0%, #090E19 100%)',
-              border: '1px solid rgba(56, 189, 248, 0.35)',
+              border: '1px solid rgba(196, 160, 104, 0.35)',
               borderRadius: 22,
               boxShadow: '0 28px 80px rgba(0, 0, 0, 0.72)',
               position: 'relative',
@@ -172,8 +172,8 @@ export default function Spotlight() {
                   style={{
                     padding: '5px 11px',
                     borderRadius: 999,
-                    background: 'rgba(56, 189, 248, 0.1)',
-                    border: '1px solid rgba(56, 189, 248, 0.28)',
+                    background: 'rgba(196, 160, 104, 0.1)',
+                    border: '1px solid rgba(196, 160, 104, 0.28)',
                     color: '#CBD5E1',
                     fontSize: 11.5,
                     fontWeight: 500,
@@ -220,11 +220,11 @@ export default function Spotlight() {
                       borderRadius: 14,
                       background:
                         m.sender === 'user'
-                          ? 'rgba(56, 189, 248, 0.14)'
+                          ? 'rgba(196, 160, 104, 0.14)'
                           : 'rgba(17, 25, 39, 0.9)',
                       border:
                         m.sender === 'user'
-                          ? '1px solid rgba(56, 189, 248, 0.35)'
+                          ? '1px solid rgba(196, 160, 104, 0.35)'
                           : '1px solid rgba(255,255,255,0.09)',
                       whiteSpace: 'pre-line',
                     }}
@@ -297,7 +297,7 @@ export default function Spotlight() {
                               padding: 10,
                               borderRadius: 8,
                               background: 'rgba(17, 25, 39, 0.8)',
-                              border: '1px solid rgba(56, 189, 248, 0.35)',
+                              border: '1px solid rgba(196, 160, 104, 0.35)',
                             }}
                           >
                             <div style={{ fontSize: 10, color: '#C4A068' }}>Modified What-If</div>
@@ -355,7 +355,7 @@ export default function Spotlight() {
                               gap: 5,
                               fontSize: 11,
                               color: '#C4A068',
-                              background: 'rgba(56, 189, 248, 0.1)',
+                              background: 'rgba(196, 160, 104, 0.1)',
                               border: 'none',
                               padding: '3px 9px',
                               borderRadius: 6,
@@ -376,7 +376,7 @@ export default function Spotlight() {
                         padding: '12px 14px',
                         borderRadius: 12,
                         background: 'rgba(14, 165, 233, 0.1)',
-                        border: '1px solid rgba(56, 189, 248, 0.3)',
+                        border: '1px solid rgba(196, 160, 104, 0.3)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',

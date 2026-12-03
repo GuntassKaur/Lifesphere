@@ -24,8 +24,14 @@ export const LIFE_ATLAS_TOKENS = {
   },
   typography: {
     fontDisplay: "var(--font-serif-display), 'Cormorant Garamond', Georgia, serif",
+    fontProse: "var(--font-serif-body), 'Lora', Georgia, serif",
     fontSans: "var(--font-manrope-var), 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif",
     fontMono: "var(--font-ibm-mono-var), 'IBM Plex Mono', monospace",
+  },
+  gradients: {
+    walnutRadial: 'radial-gradient(circle at 50% 45%, #2c1c10 0%, #18100B 48%, #0f0a06 100%)',
+    ivoryStage: 'linear-gradient(155deg, #FBF7ED 0%, #F5EFE2 62%, #EFE6D4 100%)',
+    goldOrb: 'radial-gradient(circle at 35% 30%, #F3DDAE, #C4A068 48%, #6B4A1E)',
   },
   radii: {
     sm: '6px',

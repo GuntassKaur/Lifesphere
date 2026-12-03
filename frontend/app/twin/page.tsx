@@ -30,8 +30,8 @@ const House3DCanvas = dynamic(() => import('@/components/twin/House3DCanvas'), {
       style={{
         height: 360,
         borderRadius: 12,
-        background: '#090D16',
-        border: '1px solid rgba(56, 189, 248, 0.25)',
+        background: '#18100B',
+        border: '1px solid rgba(196, 160, 104, 0.25)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -184,15 +184,15 @@ const ORIGIN_BADGE_STYLES: Record<string, { bg: string; text: string; border: st
     label: 'A • MEASURED SENSOR',
   },
   DOCUMENT_EXTRACTED: {
-    bg: 'rgba(56, 189, 248, 0.14)',
+    bg: 'rgba(196, 160, 104, 0.14)',
     text: '#C4A068',
-    border: 'rgba(56, 189, 248, 0.35)',
+    border: 'rgba(196, 160, 104, 0.35)',
     label: 'B • BILL EXTRACTED',
   },
   USER_ESTIMATE: {
-    bg: 'rgba(129, 140, 248, 0.14)',
-    text: '#818CF8',
-    border: 'rgba(129, 140, 248, 0.35)',
+    bg: 'rgba(196, 160, 104, 0.14)',
+    text: '#C4A068',
+    border: 'rgba(196, 160, 104, 0.35)',
     label: 'C • USER ESTIMATE',
   },
   MODEL_DERIVED: {
@@ -619,7 +619,7 @@ export default function AdaptiveHouseholdTwinPage() {
             <div
               style={{
                 background: 'rgba(17, 24, 39, 0.85)',
-                border: '1px solid rgba(56, 189, 248, 0.3)',
+                border: '1px solid rgba(196, 160, 104, 0.3)',
                 borderRadius: 12,
                 padding: '12px 16px',
                 minWidth: 250,
@@ -715,7 +715,7 @@ export default function AdaptiveHouseholdTwinPage() {
                   ? 'linear-gradient(135deg, rgba(79,70,229,0.28) 0%, rgba(30,41,59,0.95) 100%)'
                   : 'rgba(17,24,39,0.75)',
                 border: active
-                  ? '1.5px solid #6366F1'
+                  ? '1.5px solid #C4A068'
                   : '1px solid rgba(255,255,255,0.08)',
                 cursor: 'pointer',
                 color: '#F9FAFB',
@@ -729,13 +729,13 @@ export default function AdaptiveHouseholdTwinPage() {
                     fontWeight: 700,
                     padding: '2px 8px',
                     borderRadius: 999,
-                    background: card.key === 'user_household' ? 'rgba(56,189,248,0.18)' : 'rgba(245,158,11,0.16)',
+                    background: card.key === 'user_household' ? 'rgba(196, 160, 104,0.18)' : 'rgba(245,158,11,0.16)',
                     color: card.key === 'user_household' ? '#C4A068' : '#FBBF24',
                   }}
                 >
                   {card.badge}
                 </span>
-                {active && <CheckCircle2 size={15} color="#818CF8" />}
+                {active && <CheckCircle2 size={15} color="#C4A068" />}
               </div>
               <div style={{ fontSize: 14.5, fontWeight: 700, marginBottom: 4 }}>{card.title}</div>
               <div style={{ fontSize: 12, color: '#9CA3AF' }}>{card.subtitle}</div>
@@ -773,8 +773,8 @@ export default function AdaptiveHouseholdTwinPage() {
                   fontWeight: 700,
                   padding: '2px 7px',
                   borderRadius: 6,
-                  background: ORIGIN_BADGE_STYLES[baselineBreakdown.data_origin]?.bg || 'rgba(129,140,248,0.15)',
-                  color: ORIGIN_BADGE_STYLES[baselineBreakdown.data_origin]?.text || '#818CF8',
+                  background: ORIGIN_BADGE_STYLES[baselineBreakdown.data_origin]?.bg || 'rgba(196, 160, 104,0.15)',
+                  color: ORIGIN_BADGE_STYLES[baselineBreakdown.data_origin]?.text || '#C4A068',
                 }}
               >
                 {baselineBreakdown.data_origin}
@@ -799,13 +799,13 @@ export default function AdaptiveHouseholdTwinPage() {
           <div
             style={{
               background: 'linear-gradient(135deg, rgba(30,41,59,0.95) 0%, rgba(17,24,39,0.95) 100%)',
-              border: '1.5px solid rgba(99,102,241,0.55)',
+              border: '1.5px solid rgba(196, 160, 104,0.55)',
               borderRadius: 16,
               padding: 20,
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-              <span style={{ fontSize: 11, fontWeight: 700, color: '#A5B4FC', letterSpacing: '0.06em' }}>
+              <span style={{ fontSize: 11, fontWeight: 700, color: '#E6CB97', letterSpacing: '0.06em' }}>
                 2. MODIFIED WHAT-IF SCENARIO
               </span>
               <span
@@ -934,7 +934,7 @@ export default function AdaptiveHouseholdTwinPage() {
                     fontWeight: 600,
                     border: 'none',
                     cursor: 'pointer',
-                    background: twinRenderMode === '2d' ? 'rgba(56, 189, 248, 0.2)' : 'transparent',
+                    background: twinRenderMode === '2d' ? 'rgba(196, 160, 104, 0.2)' : 'transparent',
                     color: twinRenderMode === '2d' ? '#C4A068' : '#94A3B8',
                   }}
                 >
@@ -963,8 +963,8 @@ export default function AdaptiveHouseholdTwinPage() {
                 <button
                   onClick={() => setSelectedRoomName(null)}
                   style={{
-                    background: 'rgba(56,189,248,0.18)',
-                    border: '1px solid rgba(56,189,248,0.4)',
+                    background: 'rgba(196, 160, 104,0.18)',
+                    border: '1px solid rgba(196, 160, 104,0.4)',
                     color: '#C4A068',
                     borderRadius: 8,
                     padding: '5px 10px',
@@ -995,8 +995,8 @@ export default function AdaptiveHouseholdTwinPage() {
           ) : (
             <div
               style={{
-                background: '#090D16',
-                border: '1px solid rgba(56,189,248,0.25)',
+                background: '#18100B',
+                border: '1px solid rgba(196, 160, 104,0.25)',
                 borderRadius: 12,
                 padding: 12,
                 marginBottom: 16,
@@ -1031,7 +1031,7 @@ export default function AdaptiveHouseholdTwinPage() {
                         fill={
                           isSelected
                             ? 'rgba(45, 212, 191, 0.32)'
-                            : `rgba(56, 189, 248, ${intensity})`
+                            : `rgba(196, 160, 104, ${intensity})`
                         }
                         stroke={isSelected ? '#2DD4BF' : '#C4A068'}
                         strokeWidth={isSelected ? 2.5 : 1.2}
@@ -1126,7 +1126,7 @@ export default function AdaptiveHouseholdTwinPage() {
                     console.error(e);
                   }
                 }}
-                style={{ padding: '6px 12px', borderRadius: 8, background: '#4F46E5', color: '#FFFFFF', border: 'none', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}
+                style={{ padding: '6px 12px', borderRadius: 8, background: '#C4A068', color: '#18100B', border: 'none', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}
               >
                 + Add
               </button>
@@ -1142,7 +1142,7 @@ export default function AdaptiveHouseholdTwinPage() {
                   onClick={() => setSelectedApplianceId(isSelected ? null : app.id)}
                   style={{
                     background: isSelected ? 'rgba(79,70,229,0.18)' : 'rgba(30,41,59,0.65)',
-                    border: isSelected ? '1px solid #818CF8' : '1px solid rgba(255,255,255,0.07)',
+                    border: isSelected ? '1px solid #C4A068' : '1px solid rgba(255,255,255,0.07)',
                     borderRadius: 10,
                     padding: '12px 14px',
                     cursor: 'pointer',
@@ -1187,7 +1187,7 @@ export default function AdaptiveHouseholdTwinPage() {
                       }}
                     >
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, marginBottom: 4 }}>
-                        <span style={{ color: '#A5B4FC', fontWeight: 600 }}>
+                        <span style={{ color: '#E6CB97', fontWeight: 600 }}>
                           Override Daily Operating Hours ({app.name}):
                         </span>
                         <span style={{ fontWeight: 700 }}>{app.daily_hours} hrs/day</span>
@@ -1202,7 +1202,7 @@ export default function AdaptiveHouseholdTwinPage() {
                           const val = parseFloat(e.target.value);
                           setApplianceOverrides((prev) => ({ ...prev, [app.id]: val }));
                         }}
-                        style={{ width: '100%', accentColor: '#6366F1' }}
+                        style={{ width: '100%', accentColor: '#C4A068' }}
                       />
                       {presetKey === 'user_household' && (
                         <button
@@ -1304,7 +1304,7 @@ export default function AdaptiveHouseholdTwinPage() {
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, marginBottom: 4 }}>
                 <span style={{ color: '#CBD5E1', fontWeight: 600 }}>AC Daily Operating Hours Change</span>
-                <span style={{ fontWeight: 700, color: acHoursDelta > 0 ? '#F87171' : acHoursDelta < 0 ? '#34D399' : '#A5B4FC' }}>
+                <span style={{ fontWeight: 700, color: acHoursDelta > 0 ? '#F87171' : acHoursDelta < 0 ? '#34D399' : '#E6CB97' }}>
                   {acHoursDelta >= 0 ? `+${acHoursDelta}` : acHoursDelta} hrs/day
                 </span>
               </div>
@@ -1315,7 +1315,7 @@ export default function AdaptiveHouseholdTwinPage() {
                 step={0.5}
                 value={acHoursDelta}
                 onChange={(e) => setAcHoursDelta(parseFloat(e.target.value))}
-                style={{ width: '100%', accentColor: '#6366F1' }}
+                style={{ width: '100%', accentColor: '#C4A068' }}
               />
             </div>
 
@@ -1323,7 +1323,7 @@ export default function AdaptiveHouseholdTwinPage() {
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, marginBottom: 4 }}>
                 <span style={{ color: '#CBD5E1', fontWeight: 600 }}>Ceiling Fan Operating Hours Change</span>
-                <span style={{ fontWeight: 700, color: '#A5B4FC' }}>
+                <span style={{ fontWeight: 700, color: '#E6CB97' }}>
                   {fanHoursDelta >= 0 ? `+${fanHoursDelta}` : fanHoursDelta} hrs/day
                 </span>
               </div>
@@ -1334,7 +1334,7 @@ export default function AdaptiveHouseholdTwinPage() {
                 step={0.5}
                 value={fanHoursDelta}
                 onChange={(e) => setFanHoursDelta(parseFloat(e.target.value))}
-                style={{ width: '100%', accentColor: '#6366F1' }}
+                style={{ width: '100%', accentColor: '#C4A068' }}
               />
             </div>
 
@@ -1342,7 +1342,7 @@ export default function AdaptiveHouseholdTwinPage() {
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, marginBottom: 4 }}>
                 <span style={{ color: '#CBD5E1', fontWeight: 600 }}>Lighting Operating Hours Change</span>
-                <span style={{ fontWeight: 700, color: '#A5B4FC' }}>
+                <span style={{ fontWeight: 700, color: '#E6CB97' }}>
                   {lightingHoursDelta >= 0 ? `+${lightingHoursDelta}` : lightingHoursDelta} hrs/day
                 </span>
               </div>
@@ -1353,7 +1353,7 @@ export default function AdaptiveHouseholdTwinPage() {
                 step={0.5}
                 value={lightingHoursDelta}
                 onChange={(e) => setLightingHoursDelta(parseFloat(e.target.value))}
-                style={{ width: '100%', accentColor: '#6366F1' }}
+                style={{ width: '100%', accentColor: '#C4A068' }}
               />
             </div>
 
@@ -1511,7 +1511,7 @@ export default function AdaptiveHouseholdTwinPage() {
                       }}
                     >
                       <span style={{ color: '#F9FAFB' }}>{row.name}</span>
-                      <span style={{ color: '#A5B4FC' }}>
+                      <span style={{ color: '#E6CB97' }}>
                         ₹{row.CostINR.toLocaleString('en-IN')} • {row.kWh} kWh
                       </span>
                     </div>
@@ -1541,7 +1541,7 @@ export default function AdaptiveHouseholdTwinPage() {
                         </div>
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <span style={{ width: 42, fontSize: 10.5, color: '#818CF8', fontWeight: 600 }}>
+                        <span style={{ width: 42, fontSize: 10.5, color: '#C4A068', fontWeight: 600 }}>
                           ₹ Bill
                         </span>
                         <div
@@ -1557,7 +1557,7 @@ export default function AdaptiveHouseholdTwinPage() {
                             style={{
                               width: `${costPct}%`,
                               height: '100%',
-                              background: '#818CF8',
+                              background: '#C4A068',
                               borderRadius: 999,
                               transition: 'width 0.25s ease',
                             }}
@@ -1610,7 +1610,7 @@ export default function AdaptiveHouseholdTwinPage() {
                   justifyContent: 'space-between',
                   padding: '8px 12px',
                   borderRadius: 8,
-                  background: 'rgba(99,102,241,0.14)',
+                  background: 'rgba(196, 160, 104,0.14)',
                   fontSize: 12.5,
                   fontWeight: 600,
                 }}
@@ -1983,13 +1983,13 @@ export default function AdaptiveHouseholdTwinPage() {
       <div
         style={{
           background: 'linear-gradient(135deg, rgba(30,27,75,0.85) 0%, rgba(17,24,39,0.95) 100%)',
-          border: '1px solid rgba(129,140,248,0.4)',
+          border: '1px solid rgba(196, 160, 104,0.4)',
           borderRadius: 16,
           padding: 22,
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-          <Sparkles size={17} color="#A5B4FC" />
+          <Sparkles size={17} color="#E6CB97" />
           <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>
             Orbit AI — Explainable Digital Twin Co-Pilot
           </h3>
@@ -2010,8 +2010,8 @@ export default function AdaptiveHouseholdTwinPage() {
               key={q}
               onClick={() => handleAskOrbitExplain(q)}
               style={{
-                background: 'rgba(99,102,241,0.16)',
-                border: '1px solid rgba(99,102,241,0.35)',
+                background: 'rgba(196, 160, 104,0.16)',
+                border: '1px solid rgba(196, 160, 104,0.35)',
                 color: '#C7D2FE',
                 borderRadius: 999,
                 padding: '5px 12px',
@@ -2044,7 +2044,7 @@ export default function AdaptiveHouseholdTwinPage() {
             onClick={() => handleAskOrbitExplain()}
             disabled={isExplaining}
             style={{
-              background: '#4F46E5',
+              background: '#C4A068',
               color: '#FFFFFF',
               border: 'none',
               borderRadius: 10,
@@ -2063,7 +2063,7 @@ export default function AdaptiveHouseholdTwinPage() {
             style={{
               marginTop: 14,
               background: 'rgba(15,23,42,0.85)',
-              border: '1px solid rgba(129,140,248,0.3)',
+              border: '1px solid rgba(196, 160, 104,0.3)',
               borderRadius: 12,
               padding: 16,
             }}
@@ -2084,7 +2084,7 @@ export default function AdaptiveHouseholdTwinPage() {
                         fontSize: 11,
                         padding: '3px 8px',
                         borderRadius: 6,
-                        background: 'rgba(56,189,248,0.12)',
+                        background: 'rgba(196, 160, 104,0.12)',
                         color: '#7DD3FC',
                       }}
                     >

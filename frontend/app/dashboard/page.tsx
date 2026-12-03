@@ -324,7 +324,7 @@ export default function DashboardPage() {
     { label: 'Active Subscriptions', value: activeSubsCount, isCurrency: false, sub: `₹${Math.round(monthlySubExpense).toLocaleString('en-IN')}/mo recurring`, href: '/subscriptions', icon: CreditCard, accent: '#9A6324' },
     { label: 'Utility Spending', value: Math.round(utilitySpendTotal), isCurrency: true, sub: `${utilityList.length} persisted bills`, href: '/twin', icon: Receipt, accent: '#2F5D46' },
     { label: 'Safe-to-Save', value: Math.round(safeToSaveInr), isCurrency: true, sub: 'Monthly safe capacity', href: '/safe-to-save', icon: PiggyBank, accent: '#2F5D46' },
-    { label: 'Household Energy', value: Math.round(monthlyKwh), isCurrency: false, suffix: ' kWh', sub: `₹${Math.round(monthlyCostInr).toLocaleString('en-IN')}/mo twin`, href: '/analytics', icon: Zap, accent: '#9C7A47' },
+    { label: 'Household Energy', value: Math.round(monthlyKwh), isCurrency: false, suffix: ' kWh', sub: `₹${Math.round(monthlyCostInr).toLocaleString('en-IN')}/mo simulated twin`, href: '/analytics', icon: Zap, accent: '#9C7A47' },
   ];
 
   const activityIcon = (kind: ActivityItem['kind']) => {
@@ -353,7 +353,7 @@ export default function DashboardPage() {
           />
 
           {/* 2. QUICK ACTIONS BAR */}
-          <section aria-label="Quick Actions" className="lg-card-light" style={{ padding: '14px 18px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+          <section aria-label="Quick Actions" className="ls-glass-ivory" style={{ padding: '14px 18px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
             <span className="lg-meta-label" style={{ color: '#9C7A47' }}>QUICK ACTIONS</span>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               <button type="button" onClick={() => setIsAddSheetOpen(true)} className="ls-btn-primary">
@@ -460,6 +460,126 @@ export default function DashboardPage() {
                   </motion.button>
                 );
               })}
+            </div>
+
+            {/* 5-Pillar Command Center Hubs */}
+            <div
+              style={{
+                marginTop: 18,
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))',
+                gap: 14,
+              }}
+            >
+              {[
+                {
+                  kicker: 'MY LIBRARY',
+                  title: 'Documents, Photos & Graph',
+                  status:
+                    totalDocs + totalPhotos > 0
+                      ? `${totalDocs} docs • ${totalPhotos} photos indexed`
+                      : 'Empty — upload a PDF bill or photo to activate OCR & search.',
+                  links: [
+                    { label: 'Documents', href: '/documents' },
+                    { label: 'Photos', href: '/photos' },
+                    { label: 'Graph', href: '/graph' },
+                  ],
+                },
+                {
+                  kicker: 'LIFE & MEMORY BOOK',
+                  title: 'Journal, Timeline & Reminders',
+                  status:
+                    totalMemories + pendingRemindersCount > 0
+                      ? `${totalMemories} memories • ${pendingRemindersCount} pending reminders`
+                      : 'Empty — write a Memory Book chapter or set your first reminder.',
+                  links: [
+                    { label: 'Memory Book', href: '/journal' },
+                    { label: 'LifeStream', href: '/timeline' },
+                    { label: 'Reminders', href: '/upcoming' },
+                  ],
+                },
+                {
+                  kicker: 'MONEY & SAVINGS',
+                  title: 'Subscriptions & Safe-to-Save',
+                  status:
+                    activeSubsCount > 0 || safeToSaveInr > 0
+                      ? `${activeSubsCount} subs • ₹${Math.round(safeToSaveInr).toLocaleString('en-IN')}/mo safe`
+                      : 'Empty — add income & subscriptions to compute your safe buffer.',
+                  links: [
+                    { label: 'Safe-to-Save', href: '/safe-to-save' },
+                    { label: 'Subscriptions', href: '/subscriptions' },
+                  ],
+                },
+                {
+                  kicker: 'HOME & ENERGY',
+                  title: 'Bills & Simulated Twin',
+                  status:
+                    utilityList.length > 0
+                      ? `${utilityList.length} bills logged • ${Math.round(monthlyKwh)} kWh twin`
+                      : `Simulated baseline (${Math.round(monthlyKwh)} kWh) — upload a bill to calibrate.`,
+                  links: [
+                    { label: '3D Twin', href: '/twin' },
+                    { label: 'Analytics', href: '/analytics' },
+                  ],
+                },
+                {
+                  kicker: 'PEOPLE & SPACES',
+                  title: 'Circles, Connect, Space & ReHome',
+                  status:
+                    circlesList.length + rehomeList.length > 0
+                      ? `${circlesList.length} circles • ${rehomeList.length} ReHome items`
+                      : 'Empty — create a family Circle or catalog belongings in Space.',
+                  links: [
+                    { label: 'Circles', href: '/circles' },
+                    { label: 'Connect', href: '/connect' },
+                    { label: 'Space', href: '/space' },
+                    { label: 'ReHome', href: '/rehome' },
+                  ],
+                },
+              ].map((hub) => (
+                <div
+                  key={hub.kicker}
+                  className="ls-section-dark"
+                  style={{
+                    padding: '16px 18px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    gap: 10,
+                  }}
+                >
+                  <div>
+                    <div className="ls-editorial-kicker">{hub.kicker}</div>
+                    <div style={{ fontFamily: 'var(--font-display)', fontSize: 19, fontWeight: 600, color: '#FBF7ED', marginTop: 2 }}>
+                      {hub.title}
+                    </div>
+                    <p style={{ fontSize: 12, color: '#D8CBB2', margin: '6px 0 0', lineHeight: 1.5 }}>
+                      {hub.status}
+                    </p>
+                  </div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                    {hub.links.map((lk) => (
+                      <button
+                        key={lk.href}
+                        type="button"
+                        onClick={() => router.push(lk.href)}
+                        style={{
+                          padding: '5px 10px',
+                          borderRadius: 999,
+                          border: '1px solid rgba(196, 160, 104, 0.36)',
+                          background: 'rgba(196, 160, 104, 0.14)',
+                          color: '#E6CB97',
+                          fontSize: 11.5,
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {lk.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
             </div>
           </section>
 

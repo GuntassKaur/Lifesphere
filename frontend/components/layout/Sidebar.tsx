@@ -49,12 +49,13 @@ interface SidebarProps {
 }
 
 type NavGroupKey =
-  | 'ECOSYSTEM'
-  | 'PERSONAL'
-  | 'GRIDMIND'
-  | 'SAFE_TO_SAVE'
-  | 'SPACE'
-  | 'CONNECT';
+  | 'HOME'
+  | 'ORBIT_AI'
+  | 'LIBRARY'
+  | 'LIFE'
+  | 'MONEY'
+  | 'ENERGY'
+  | 'PEOPLE';
 
 interface NavItem {
   label: string;
@@ -70,81 +71,45 @@ const NAV_GROUPS: Array<{
   accent: string;
   dotColor: string;
 }> = [
-  {
-    key: 'ECOSYSTEM',
-    title: 'Life Atlas Core',
-    accent: '#C4A068',
-    dotColor: '#C4A068',
-  },
-  {
-    key: 'PERSONAL',
-    title: 'Personal Intelligence',
-    accent: '#E6CB97',
-    dotColor: '#C4A068',
-  },
-  {
-    key: 'GRIDMIND',
-    title: 'GRIDMIND • Energy',
-    accent: '#9DBFA9',
-    dotColor: '#9DBFA9',
-  },
-  {
-    key: 'SAFE_TO_SAVE',
-    title: 'Safe-to-Save • Finance',
-    accent: '#C4A068',
-    dotColor: '#C4A068',
-  },
-  {
-    key: 'SPACE',
-    title: 'Space & ReHome',
-    accent: '#D9A27A',
-    dotColor: '#D9A27A',
-  },
-  {
-    key: 'CONNECT',
-    title: 'LifeSphere Connect',
-    accent: '#9DBFA9',
-    dotColor: '#C4A068',
-  },
+  { key: 'HOME',     title: 'Home',           accent: '#C4A068', dotColor: '#C4A068' },
+  { key: 'ORBIT_AI', title: 'Orbit AI',       accent: '#E6CB97', dotColor: '#E6CB97' },
+  { key: 'LIBRARY',  title: 'My Library',     accent: '#C4A068', dotColor: '#C4A068' },
+  { key: 'LIFE',     title: 'Life',           accent: '#9DBFA9', dotColor: '#9DBFA9' },
+  { key: 'MONEY',    title: 'Money',          accent: '#E6CB97', dotColor: '#9DBFA9' },
+  { key: 'ENERGY',   title: 'Home & Energy',  accent: '#9DBFA9', dotColor: '#9DBFA9' },
+  { key: 'PEOPLE',   title: 'People & Spaces', accent: '#D9A27A', dotColor: '#D9A27A' },
 ];
 
 const PRIMARY_NAV: NavItem[] = [
-  // Ecosystem Core
-  { label: 'Overview',                href: '/dashboard',              icon: Home,          group: 'ECOSYSTEM',    accent: '#C4A068' },
-  { label: 'Adaptive Household Twin', href: '/twin',                   icon: Cpu,           group: 'ECOSYSTEM',    accent: '#C4A068' },
-  { label: 'Orbit AI',                href: '/chat',                   icon: Bot,           group: 'ECOSYSTEM',    accent: '#C4A068' },
+  // 1. Home
+  { label: 'Command Center',     href: '/dashboard',     icon: Home,          group: 'HOME',     accent: '#C4A068' },
 
-  // Module 1: Personal Intelligence
-  { label: 'Documents',               href: '/documents',              icon: FileText,      group: 'PERSONAL',     accent: '#C4A068' },
-  { label: 'Memory Book',             href: '/journal',                icon: BookOpen,      group: 'PERSONAL',     accent: '#C4A068' },
-  { label: 'Memories',                href: '/timeline#memories',      icon: Sparkles,      group: 'PERSONAL',     accent: '#C4A068' },
-  { label: 'LifeStream',              href: '/timeline',               icon: Compass,       group: 'PERSONAL',     accent: '#C4A068' },
-  { label: 'Photos',                  href: '/photos',                 icon: ImageIcon,     group: 'PERSONAL',     accent: '#C4A068' },
-  { label: 'Expenses',                href: '/timeline#expenses',      icon: Receipt,       group: 'PERSONAL',     accent: '#C4A068' },
-  { label: 'Subscriptions',           href: '/subscriptions',          icon: CreditCard,    group: 'PERSONAL',     accent: '#C4A068' },
-  { label: 'Reminders',               href: '/upcoming',               icon: Calendar,      group: 'PERSONAL',     accent: '#C4A068' },
-  { label: 'Circles',                 href: '/circles',                icon: Users,         group: 'PERSONAL',     accent: '#C4A068' },
-  { label: 'Memory Graph',            href: '/graph',                  icon: Network,       group: 'PERSONAL',     accent: '#C4A068' },
+  // 2. Orbit AI
+  { label: 'Orbit AI Assistant', href: '/chat',          icon: Bot,           group: 'ORBIT_AI', accent: '#E6CB97' },
 
-  // Module 2: GRIDMIND — Energy Intelligence
-  { label: 'Energy Dashboard',        href: '/analytics',              icon: Zap,           group: 'GRIDMIND',     accent: '#9DBFA9' },
-  { label: 'Appliances',              href: '/twin#appliances',        icon: Sliders,       group: 'GRIDMIND',     accent: '#9DBFA9' },
-  { label: 'Energy Predictions',      href: '/analytics#predictions',  icon: TrendingUp,    group: 'GRIDMIND',     accent: '#9DBFA9' },
+  // 3. My Library
+  { label: 'Documents Vault',    href: '/documents',     icon: FileText,      group: 'LIBRARY',  accent: '#C4A068' },
+  { label: 'Photos Vault',       href: '/photos',        icon: ImageIcon,     group: 'LIBRARY',  accent: '#C4A068' },
+  { label: 'Memory Graph',       href: '/graph',         icon: Network,       group: 'LIBRARY',  accent: '#C4A068' },
 
-  // Module 3: Safe-to-Save — Financial Intelligence
-  { label: 'Household Budget',        href: '/safe-to-save',           icon: PiggyBank,     group: 'SAFE_TO_SAVE', accent: '#E6CB97' },
-  { label: 'Savings Goals',           href: '/safe-to-save#goals',     icon: Target,        group: 'SAFE_TO_SAVE', accent: '#E6CB97' },
-  { label: 'Financial Forecast',      href: '/safe-to-save#forecast',  icon: TrendingUp,    group: 'SAFE_TO_SAVE', accent: '#E6CB97' },
+  // 4. Life
+  { label: 'Memory Book',        href: '/journal',       icon: BookOpen,      group: 'LIFE',     accent: '#9DBFA9' },
+  { label: 'LifeStream',         href: '/timeline',      icon: Compass,       group: 'LIFE',     accent: '#9DBFA9' },
+  { label: 'Reminders',          href: '/upcoming',      icon: Calendar,      group: 'LIFE',     accent: '#9DBFA9' },
 
-  // Module 4 & Module 7: Space Intelligence + ReHome Marketplace
-  { label: 'My Belongings',           href: '/space',                  icon: Package,       group: 'SPACE',        accent: '#D9A27A' },
-  { label: 'Storage Boxes',           href: '/space#boxes',            icon: QrCode,        group: 'SPACE',        accent: '#D9A27A' },
-  { label: 'Room Mapping',            href: '/space#rooms',            icon: MapPin,        group: 'SPACE',        accent: '#D9A27A' },
-  { label: 'External Storage',        href: '/space#external',         icon: Warehouse,     group: 'SPACE',        accent: '#D9A27A' },
-  { label: 'ReHome Marketplace',      href: '/rehome',                 icon: Repeat,        group: 'SPACE',        accent: '#D9A27A' },
+  // 5. Money
+  { label: 'Safe-to-Save',       href: '/safe-to-save',  icon: PiggyBank,     group: 'MONEY',    accent: '#E6CB97' },
+  { label: 'Subscriptions',      href: '/subscriptions', icon: CreditCard,    group: 'MONEY',    accent: '#E6CB97' },
 
-  // Module 5: LifeSphere Connect
-  { label: 'Connect & Circles Chat',  href: '/connect',                icon: MessageSquare, group: 'CONNECT',      accent: '#9DBFA9' },
+  // 6. Home & Energy
+  { label: 'Household Twin',     href: '/twin',          icon: Cpu,           group: 'ENERGY',   accent: '#9DBFA9' },
+  { label: 'Energy Analytics',   href: '/analytics',     icon: Zap,           group: 'ENERGY',   accent: '#9DBFA9' },
+
+  // 7. People & Spaces
+  { label: 'Circles',            href: '/circles',       icon: Users,         group: 'PEOPLE',   accent: '#D9A27A' },
+  { label: 'Connect',            href: '/connect',       icon: MessageSquare, group: 'PEOPLE',   accent: '#D9A27A' },
+  { label: 'Space Intelligence', href: '/space',         icon: Package,       group: 'PEOPLE',   accent: '#D9A27A' },
+  { label: 'ReHome',             href: '/rehome',        icon: Repeat,        group: 'PEOPLE',   accent: '#D9A27A' },
 ];
 
 export default function Sidebar({
@@ -793,7 +758,7 @@ export default function Sidebar({
             style={{
               width: '100%',
               maxWidth: 480,
-              background: '#101A27',
+              background: '#241912',
               border: '1px solid rgba(37, 184, 223, 0.3)',
               borderRadius: 18,
               padding: 24,

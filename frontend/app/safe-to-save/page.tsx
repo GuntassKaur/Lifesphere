@@ -333,7 +333,7 @@ export default function SafeToSavePage() {
                 background: 'rgba(37, 184, 223, 0.1)',
                 border: '1px solid rgba(37, 184, 223, 0.32)',
                 fontSize: 12.5,
-                color: '#BAE6FD',
+                color: '#E6CB97',
               }}
             >
               No saved financial profile yet. Enter your monthly income and essential estimates on the right and click <strong>Save Financial Profile</strong>.
@@ -346,8 +346,8 @@ export default function SafeToSavePage() {
               marginTop: 16,
               padding: '10px 14px',
               borderRadius: 12,
-              background: 'rgba(119, 117, 239, 0.1)',
-              border: '1px solid rgba(119, 117, 239, 0.28)',
+              background: 'rgba(196, 160, 104, 0.1)',
+              border: '1px solid rgba(196, 160, 104, 0.28)',
               display: 'flex',
               alignItems: 'center',
               gap: 10,
@@ -355,7 +355,7 @@ export default function SafeToSavePage() {
               color: '#D8CBB2',
             }}
           >
-            <AlertCircle size={15} style={{ color: '#A5B4FC', flexShrink: 0 }} />
+            <AlertCircle size={15} style={{ color: '#E6CB97', flexShrink: 0 }} />
             <span>
               <strong>Advisory Governance:</strong>{' '}
               {d?.regulatory_notice ||
@@ -370,7 +370,7 @@ export default function SafeToSavePage() {
           <div id="expenses" className="lg-card" style={{ padding: 24 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 10 }}>
               <div>
-                <div style={{ fontSize: 10.5, fontFamily: 'var(--font-mono)', color: '#7775EF', fontWeight: 700, letterSpacing: '0.1em' }}>
+                <div style={{ fontSize: 10.5, fontFamily: 'var(--font-mono)', color: '#C4A068', fontWeight: 700, letterSpacing: '0.1em' }}>
                   HOUSEHOLD CASH-FLOW LEDGER
                 </div>
                 <h2 style={{ fontSize: 18, fontWeight: 800, color: '#FBF7ED', margin: '2px 0 0' }}>
@@ -382,7 +382,7 @@ export default function SafeToSavePage() {
                 style={{
                   fontSize: 12,
                   fontWeight: 700,
-                  color: '#A5B4FC',
+                  color: '#E6CB97',
                   textDecoration: 'none',
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -433,7 +433,7 @@ export default function SafeToSavePage() {
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <Receipt size={15} style={{ color: '#A5B4FC', flexShrink: 0 }} />
+                    <Receipt size={15} style={{ color: '#E6CB97', flexShrink: 0 }} />
                     <div>
                       <div style={{ fontSize: 13.5, fontWeight: 700, color: '#FBF7ED' }}>{item.title}</div>
                       <div style={{ fontSize: 11, color: '#B5A38C' }}>{item.category}</div>
@@ -454,7 +454,7 @@ export default function SafeToSavePage() {
           <div className="lg-card" style={{ padding: 24 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 6 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Sliders size={16} style={{ color: '#A5B4FC' }} />
+                <Sliders size={16} style={{ color: '#E6CB97' }} />
                 <h2 style={{ fontSize: 17, fontWeight: 800, color: '#FBF7ED', margin: 0 }}>
                   Financial Profile &amp; Safe-to-Save Controls
                 </h2>
@@ -469,9 +469,9 @@ export default function SafeToSavePage() {
                   gap: 6,
                   padding: '6px 12px',
                   borderRadius: 8,
-                  background: '#7775EF',
+                  background: '#C4A068',
                   border: 'none',
-                  color: '#FFFFFF',
+                  color: '#18100B',
                   fontSize: 12,
                   fontWeight: 700,
                   cursor: 'pointer',
@@ -586,7 +586,7 @@ export default function SafeToSavePage() {
                   step={1000}
                   value={discretionaryDelta}
                   onChange={(e) => setDiscretionaryDelta(Number(e.target.value))}
-                  style={{ width: '100%', accentColor: '#7775EF' }}
+                  style={{ width: '100%', accentColor: '#C4A068' }}
                 />
               </div>
 
@@ -627,7 +627,7 @@ export default function SafeToSavePage() {
                   padding: 14,
                   borderRadius: 12,
                   background: '#0C0705',
-                  border: '1px solid rgba(119, 117, 239, 0.3)',
+                  border: '1px solid rgba(196, 160, 104, 0.3)',
                   fontSize: 12,
                   color: '#D8CBB2',
                   display: 'flex',
@@ -643,7 +643,7 @@ export default function SafeToSavePage() {
                   <span>6% Bill &amp; Expense Volatility Guard:</span>
                   <strong>₹{(d?.volatility_guard_inr ?? 0).toLocaleString('en-IN')}</strong>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', color: '#A5B4FC', fontWeight: 800, paddingTop: 6, borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', color: '#E6CB97', fontWeight: 800, paddingTop: 6, borderTop: '1px solid rgba(255,255,255,0.08)' }}>
                   <span>Net Safe-to-Save Allocation Capacity:</span>
                   <span>₹{(d?.safe_to_save_monthly_inr ?? 0).toLocaleString('en-IN')} / month</span>
                 </div>
