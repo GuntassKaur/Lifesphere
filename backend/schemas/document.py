@@ -1,8 +1,16 @@
+import enum
 import uuid
 from typing import List, Optional
 from datetime import datetime
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 from models.enums import DocumentType, ProcessingStatus
+
+
+def _normalize_enum_str(value):
+    """Normalize uppercase/mixed-case enum strings from DB rows before Pydantic enum validation."""
+    if isinstance(value, str) and not isinstance(value, enum.Enum):
+        return value.strip().lower()
+    return value
 
 class DocumentResponse(BaseModel):
     id: uuid.UUID
@@ -24,6 +32,11 @@ class DocumentResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
 
+    @field_validator("document_type", "processing_status", mode="before")
+    @classmethod
+    def normalize_enums(cls, v):
+        return _normalize_enum_str(v)
+
     class Config:
         from_attributes = True
 
@@ -34,6 +47,11 @@ class DocumentUploadResponse(BaseModel):
     upload_date: datetime
     processing_status: ProcessingStatus
 
+    @field_validator("processing_status", mode="before")
+    @classmethod
+    def normalize_enums(cls, v):
+        return _normalize_enum_str(v)
+
     class Config:
         from_attributes = True
 
@@ -42,6 +60,11 @@ class DocumentOcrResponse(BaseModel):
     processing_status: ProcessingStatus
     characters_extracted: int
     processing_time_seconds: float
+
+    @field_validator("processing_status", mode="before")
+    @classmethod
+    def normalize_enums(cls, v):
+        return _normalize_enum_str(v)
 
     class Config:
         from_attributes = True
