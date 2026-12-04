@@ -1,6 +1,11 @@
+import os
+import re
 import uuid
+import mimetypes
+from urllib.parse import quote
 from typing import List, Optional
 from fastapi import APIRouter, Depends, File, UploadFile, HTTPException, Query, status
+from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 from utils.database import get_db
 from utils.deps import get_current_user
@@ -15,7 +20,7 @@ from schemas.document import (
     DocumentLinkMemoryResponse,
     DocumentEmbedResponse
 )
-from services.storage_service import StorageService
+from services.storage_service import StorageService, ALLOWED_MIME_TYPES
 from services.ocr_service import OcrService
 from services.gemini_service import GeminiService
 from services.memory_event_service import MemoryEventService
@@ -353,6 +358,84 @@ def embed_document(
             status_code=500,
             detail=f"Document chunking and embedding failed: {str(e)}"
         )
+
+
+def _build_safe_download_filename(doc: Document) -> str:
+    """Builds a header-safe attachment filename that preserves the original file extension."""
+    ext = ""
+    if doc.storage_path:
+        _, storage_ext = os.path.splitext(doc.storage_path)
+        if storage_ext and len(storage_ext) <= 10:
+            ext = storage_ext.lower()
+    if not ext and doc.mime_type:
+        ext = ALLOWED_MIME_TYPES.get(doc.mime_type.lower().strip(), "")
+
+    raw_title = (doc.title or "document").strip()
+    safe_base = re.sub(r'[\\/:*?"<>|\r\n\t]+', "_", raw_title).strip(" ._")
+    if not safe_base:
+        safe_base = "document"
+
+    if ext and not safe_base.lower().endswith(ext):
+        return f"{safe_base}{ext}"
+    return safe_base
+
+
+@router.get("/{document_id}/download", status_code=200)
+def download_document(
+    document_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """
+    Streams the original uploaded file for a document owned by the authenticated user.
+    Never exposes Supabase credentials or raw storage URLs.
+    """
+    doc = _get_owned_document(document_id, current_user, db)
+    if not doc.storage_path:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Original file is not available in storage for this document.",
+        )
+
+    try:
+        chunk_iter, storage_mime, content_length = StorageService.stream_document(
+            doc.storage_path,
+            user_id=current_user.id,
+        )
+    except FileNotFoundError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Document file was not found in storage.",
+        )
+    except PermissionError:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not authorized to download this document.",
+        )
+    except Exception:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Unable to retrieve document from storage.",
+        )
+
+    filename = _build_safe_download_filename(doc)
+    media_type = (
+        doc.mime_type
+        or storage_mime
+        or mimetypes.guess_type(filename)[0]
+        or "application/octet-stream"
+    )
+    ascii_fallback = re.sub(r"[^\x20-\x7E]", "_", filename).replace('"', "_")
+    utf8_encoded = quote(filename, safe="")
+    headers = {
+        "Content-Disposition": f'attachment; filename="{ascii_fallback}"; filename*=UTF-8\'\'{utf8_encoded}',
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
+    }
+    if content_length and content_length.isdigit():
+        headers["Content-Length"] = content_length
+
+    return StreamingResponse(chunk_iter, media_type=media_type, headers=headers)
 
 
 @router.delete("/{document_id}", status_code=200)

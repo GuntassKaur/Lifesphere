@@ -17,6 +17,7 @@ export interface DocumentData {
   vendor?: string;
   expiryDate?: string;
   documentNo?: string;
+  hasOriginalFile?: boolean;
   extractedMetadata?: {
     vendor?: string;
     amount?: string;

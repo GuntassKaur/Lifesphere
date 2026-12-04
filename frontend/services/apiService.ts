@@ -73,6 +73,56 @@ export const apiService = {
     return res.json();
   },
 
+  async downloadDocument(documentId: string, fallbackFilename?: string): Promise<string> {
+    const res = await fetch(`${API_BASE_URL}/documents/${documentId}/download`, {
+      method: 'GET',
+      headers: getAuthOnlyHeaders(),
+    });
+    if (!res.ok) {
+      let detail = `Download failed (${res.status}).`;
+      try {
+        const errBody = await res.json();
+        if (errBody?.detail) detail = errBody.detail;
+      } catch {
+        // Ignore non-JSON error body
+      }
+      throw new Error(detail);
+    }
+
+    const blob = await res.blob();
+    if (!blob || blob.size === 0) {
+      throw new Error('Downloaded file is empty or corrupted.');
+    }
+
+    const disposition = res.headers.get('content-disposition') || '';
+    let filename = fallbackFilename || 'document';
+    const utf8Match = disposition.match(/filename\*=UTF-8''([^;]+)/i);
+    const asciiMatch = disposition.match(/filename="?([^";]+)"?/i);
+    if (utf8Match?.[1]) {
+      try {
+        filename = decodeURIComponent(utf8Match[1].trim());
+      } catch {
+        filename = utf8Match[1].trim();
+      }
+    } else if (asciiMatch?.[1]) {
+      filename = asciiMatch[1].trim();
+    }
+
+    const objectUrl = URL.createObjectURL(blob);
+    try {
+      const link = document.createElement('a');
+      link.href = objectUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } finally {
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+    }
+
+    return filename;
+  },
+
   async fetchPhotos(_userId?: string): Promise<any[]> {
     const url = `${API_BASE_URL}/photos`;
     const res = await fetch(url, { method: 'GET', headers: getAuthHeaders() });

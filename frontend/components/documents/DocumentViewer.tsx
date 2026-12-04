@@ -1,14 +1,24 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, FileText, Copy, Sparkles, ShieldCheck } from 'lucide-react';
+import { X, FileText, Copy, Sparkles, ShieldCheck, Download, Loader2 } from 'lucide-react';
 import { useDocumentStore } from '@/store/useDocumentStore';
 import { useOrbitStore } from '@/store/useOrbitStore';
+import { useNotificationStore } from '@/store/useNotificationStore';
+import { apiService } from '@/services/apiService';
 
 export default function DocumentViewer() {
   const { openedDoc, setOpenedDoc } = useDocumentStore();
   const { setIsOpen: setOrbitOpen, sendMessage } = useOrbitStore();
+  const addNotification = useNotificationStore((s) => s.addNotification);
+  const [isDownloading, setIsDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setDownloadError(null);
+    setIsDownloading(false);
+  }, [openedDoc?.id]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -17,7 +27,41 @@ export default function DocumentViewer() {
       }
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    const handleDownload = async () => {
+    if (!openedDoc || isDownloading) return;
+    if (openedDoc.hasOriginalFile === false) {
+      setDownloadError('Original file is not available for download.');
+      return;
+    }
+    setIsDownloading(true);
+    setDownloadError(null);
+    const fallbackExt = openedDoc.fileType === 'pdf' ? '.pdf' : openedDoc.fileType === 'image' ? '.png' : '';
+    const fallbackName = fallbackExt && !openedDoc.title.toLowerCase().endsWith(fallbackExt)
+      ? `${openedDoc.title}${fallbackExt}`
+      : openedDoc.title;
+    try {
+      const savedAs = await apiService.downloadDocument(openedDoc.id, fallbackName);
+      addNotification({
+        type: 'success',
+        title: 'Download Started',
+        message: `Downloading "${savedAs}" securely from your vault.`,
+        duration: 2800,
+      });
+    } catch (err: any) {
+      const msg = err?.message || 'Unable to download original file.';
+      setDownloadError(msg);
+      addNotification({
+        type: 'warning',
+        title: 'Download Unavailable',
+        message: msg,
+        duration: 4000,
+      });
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
+  return () => window.removeEventListener('keydown', handleKeyDown);
   }, [openedDoc, setOpenedDoc]);
 
   useEffect(() => {
@@ -31,7 +75,41 @@ export default function DocumentViewer() {
         document.body.style.paddingRight = `${scrollbarWidth}px`;
       }
 
-      return () => {
+      const handleDownload = async () => {
+    if (!openedDoc || isDownloading) return;
+    if (openedDoc.hasOriginalFile === false) {
+      setDownloadError('Original file is not available for download.');
+      return;
+    }
+    setIsDownloading(true);
+    setDownloadError(null);
+    const fallbackExt = openedDoc.fileType === 'pdf' ? '.pdf' : openedDoc.fileType === 'image' ? '.png' : '';
+    const fallbackName = fallbackExt && !openedDoc.title.toLowerCase().endsWith(fallbackExt)
+      ? `${openedDoc.title}${fallbackExt}`
+      : openedDoc.title;
+    try {
+      const savedAs = await apiService.downloadDocument(openedDoc.id, fallbackName);
+      addNotification({
+        type: 'success',
+        title: 'Download Started',
+        message: `Downloading "${savedAs}" securely from your vault.`,
+        duration: 2800,
+      });
+    } catch (err: any) {
+      const msg = err?.message || 'Unable to download original file.';
+      setDownloadError(msg);
+      addNotification({
+        type: 'warning',
+        title: 'Download Unavailable',
+        message: msg,
+        duration: 4000,
+      });
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
+  return () => {
         document.body.style.overflow = prevOverflow;
         document.body.style.paddingRight = prevPadding;
       };
@@ -41,6 +119,40 @@ export default function DocumentViewer() {
   const handleQueryInOrbit = (title: string) => {
     setOrbitOpen(true);
     sendMessage(`Analyze document metadata for: ${title}`, () => {});
+  };
+
+  const handleDownload = async () => {
+    if (!openedDoc || isDownloading) return;
+    if (openedDoc.hasOriginalFile === false) {
+      setDownloadError('Original file is not available for download.');
+      return;
+    }
+    setIsDownloading(true);
+    setDownloadError(null);
+    const fallbackExt = openedDoc.fileType === 'pdf' ? '.pdf' : openedDoc.fileType === 'image' ? '.png' : '';
+    const fallbackName = fallbackExt && !openedDoc.title.toLowerCase().endsWith(fallbackExt)
+      ? `${openedDoc.title}${fallbackExt}`
+      : openedDoc.title;
+    try {
+      const savedAs = await apiService.downloadDocument(openedDoc.id, fallbackName);
+      addNotification({
+        type: 'success',
+        title: 'Download Started',
+        message: `Downloading "${savedAs}" securely from your vault.`,
+        duration: 2800,
+      });
+    } catch (err: any) {
+      const msg = err?.message || 'Unable to download original file.';
+      setDownloadError(msg);
+      addNotification({
+        type: 'warning',
+        title: 'Download Unavailable',
+        message: msg,
+        duration: 4000,
+      });
+    } finally {
+      setIsDownloading(false);
+    }
   };
 
   return (
@@ -224,6 +336,96 @@ export default function DocumentViewer() {
                 }}
               >
                 Page 1 of 1 • {openedDoc.fileType.toUpperCase()}
+              </div>
+
+              <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12 }}>
+                <button
+                  type="button"
+                  onClick={handleDownload}
+                  disabled={isDownloading || openedDoc.hasOriginalFile === false}
+                  aria-label={
+                    openedDoc.hasOriginalFile === false
+                      ? 'Original file is not available for download'
+                      : 'Download original document'
+                  }
+                  title={
+                    openedDoc.hasOriginalFile === false
+                      ? 'Original file is not available for download.'
+                      : 'Download original document'
+                  }
+                  style={{
+                    width: '100%',
+                    padding: '11px 16px',
+                    borderRadius: 8,
+                    background: '#18100B',
+                    border:
+                      openedDoc.hasOriginalFile === false
+                        ? '1px solid rgba(196, 160, 104, 0.16)'
+                        : '1px solid rgba(196, 160, 104, 0.34)',
+                    color: openedDoc.hasOriginalFile === false ? '#A89882' : '#FBF7ED',
+                    fontSize: 12.5,
+                    fontWeight: 700,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 8,
+                    cursor:
+                      openedDoc.hasOriginalFile === false
+                        ? 'not-allowed'
+                        : isDownloading
+                          ? 'wait'
+                          : 'pointer',
+                    opacity: openedDoc.hasOriginalFile === false ? 0.65 : isDownloading ? 0.75 : 1,
+                  }}
+                >
+                  {isDownloading ? (
+                    <Loader2 size={14} className="animate-spin" style={{ color: '#C4A068' }} />
+                  ) : (
+                    <Download
+                      size={14}
+                      style={{ color: openedDoc.hasOriginalFile === false ? '#8B7963' : '#C4A068' }}
+                    />
+                  )}
+                  <span>
+                    {openedDoc.hasOriginalFile === false
+                      ? 'Original File Unavailable'
+                      : isDownloading
+                        ? 'Downloading…'
+                        : 'Download Original'}
+                  </span>
+                </button>
+                {openedDoc.hasOriginalFile === false && (
+                  <div
+                    role="status"
+                    style={{
+                      fontSize: 12,
+                      color: '#D8CBB2',
+                      background: 'rgba(196, 160, 104, 0.08)',
+                      border: '1px solid rgba(196, 160, 104, 0.2)',
+                      borderRadius: 8,
+                      padding: '8px 10px',
+                      textAlign: 'center',
+                    }}
+                  >
+                    Original file is not available for download.
+                  </div>
+                )}
+                {downloadError && openedDoc.hasOriginalFile !== false && (
+                  <div
+                    role="alert"
+                    style={{
+                      fontSize: 12,
+                      color: '#F2B8A2',
+                      background: 'rgba(150, 59, 45, 0.24)',
+                      border: '1px solid rgba(150, 59, 45, 0.45)',
+                      borderRadius: 8,
+                      padding: '8px 10px',
+                      textAlign: 'center',
+                    }}
+                  >
+                    {downloadError}
+                  </div>
+                )}
               </div>
             </div>
 

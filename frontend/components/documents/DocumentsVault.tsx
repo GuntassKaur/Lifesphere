@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, Shield, Receipt, Sparkles, Bell, X, FileText, Cpu, Upload, Trash2, Loader2 } from 'lucide-react';
+import { Search, Shield, Receipt, Sparkles, Bell, X, FileText, Cpu, Upload, Trash2, Loader2, Download } from 'lucide-react';
 import { apiService } from '@/services/apiService';
 import { useDocumentStore, DocumentData, SmartCollectionType } from '@/store/useDocumentStore';
 import { useNotificationStore } from '@/store/useNotificationStore';
@@ -94,6 +94,7 @@ function mapBackendDoc(d: any): MappedDocument {
     tags: [d.document_type || 'document', d.processing_status || 'pending'].filter(Boolean),
     processingStatus: d.processing_status || 'pending',
     fileUrl: d.file_url,
+    hasOriginalFile: Boolean(d.storage_path),
   };
 }
 
@@ -112,6 +113,7 @@ export default function DocumentsVault() {
   const [searchQuery, setSearchQuery] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
   const loadDocuments = useCallback(async () => {
     setLoading(true);
@@ -177,6 +179,42 @@ export default function DocumentsVault() {
       });
     } finally {
       setUploadStage(null);
+    }
+  };
+
+  const handleDownload = async (doc: MappedDocument) => {
+    if (downloadingId) return;
+    if (doc.hasOriginalFile === false) {
+      addNotification({
+        type: 'warning',
+        title: 'Download Unavailable',
+        message: 'Original file is not available for download.',
+        duration: 3500,
+      });
+      return;
+    }
+    setDownloadingId(doc.id);
+    const fallbackExt = doc.fileType === 'pdf' ? '.pdf' : doc.fileType === 'image' ? '.png' : '';
+    const fallbackName = fallbackExt && !doc.title.toLowerCase().endsWith(fallbackExt)
+      ? `${doc.title}${fallbackExt}`
+      : doc.title;
+    try {
+      const savedAs = await apiService.downloadDocument(doc.id, fallbackName);
+      addNotification({
+        type: 'success',
+        title: 'Download Started',
+        message: `Downloading "${savedAs}" securely from your vault.`,
+        duration: 2800,
+      });
+    } catch (err: any) {
+      addNotification({
+        type: 'warning',
+        title: 'Download Unavailable',
+        message: err?.message || `Could not download "${doc.title}".`,
+        duration: 4000,
+      });
+    } finally {
+      setDownloadingId(null);
     }
   };
 
@@ -823,8 +861,10 @@ export default function DocumentsVault() {
                     <div
                       style={{
                         display: 'flex',
+                        flexWrap: 'wrap',
                         justifyContent: 'space-between',
                         alignItems: 'center',
+                        gap: 8,
                         paddingTop: 10,
                         borderTop: '1px solid rgba(110, 82, 52, 0.14)',
                       }}
@@ -858,6 +898,58 @@ export default function DocumentsVault() {
                         >
                           <Bell size={12} />
                           <span>Remind</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDownload(doc);
+                          }}
+                          disabled={downloadingId === doc.id || doc.hasOriginalFile === false}
+                          aria-label={
+                            doc.hasOriginalFile === false
+                              ? `Original file unavailable for ${doc.title}`
+                              : `Download ${doc.title}`
+                          }
+                          title={
+                            doc.hasOriginalFile === false
+                              ? 'Original file is not available for download.'
+                              : 'Download original file'
+                          }
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 4,
+                            fontSize: 12,
+                            fontWeight: 700,
+                            color: doc.hasOriginalFile === false ? '#8B7963' : '#2F5D46',
+                            background:
+                              doc.hasOriginalFile === false
+                                ? 'rgba(139, 121, 99, 0.08)'
+                                : 'rgba(47, 93, 70, 0.09)',
+                            border:
+                              doc.hasOriginalFile === false
+                                ? '1px solid rgba(139, 121, 99, 0.22)'
+                                : '1px solid rgba(47, 93, 70, 0.25)',
+                            borderRadius: 6,
+                            padding: '3px 8px',
+                            cursor:
+                              doc.hasOriginalFile === false
+                                ? 'not-allowed'
+                                : downloadingId === doc.id
+                                  ? 'wait'
+                                  : 'pointer',
+                            opacity: doc.hasOriginalFile === false ? 0.7 : downloadingId === doc.id ? 0.7 : 1,
+                          }}
+                        >
+                          {downloadingId === doc.id ? <Loader2 size={12} className="animate-spin" /> : <Download size={12} />}
+                          <span>
+                            {doc.hasOriginalFile === false
+                              ? 'Unavailable'
+                              : downloadingId === doc.id
+                                ? 'Saving…'
+                                : 'Download'}
+                          </span>
                         </button>
                         <button
                           type="button"

@@ -1,6 +1,7 @@
 import uuid
 import hashlib
-from typing import Tuple, Dict, Any, Optional, List
+from typing import Tuple, Dict, Any, Optional, List, Iterator
+import httpx
 from storage3 import create_client as create_storage_client
 from storage3._sync.client import SyncStorageClient
 from utils.config import (
@@ -242,6 +243,66 @@ class StorageService:
             return client.storage.from_(SUPABASE_BUCKET_NAME).download(storage_path)
         except Exception as e:
             raise RuntimeError(f"Supabase Storage Download failed: {str(e)}")
+
+    @classmethod
+    def stream_document(
+        cls,
+        storage_path: str,
+        user_id: Optional[uuid.UUID] = None,
+        access_token: Optional[str] = None,
+    ) -> Tuple[Iterator[bytes], Optional[str], Optional[str]]:
+        """
+        Streams raw file chunks from the private `documents` bucket using per-user RLS headers
+        without buffering the entire file in memory.
+        Returns `(chunk_iterator, content_type, content_length)`.
+        """
+        if not SUPABASE_URL:
+            raise RuntimeError("Missing SUPABASE_URL in environment configuration.")
+
+        clean_path = storage_path.lstrip("/")
+        object_url = (
+            f"{SUPABASE_URL.rstrip('/')}/storage/v1/object/authenticated/"
+            f"{SUPABASE_BUCKET_NAME}/{clean_path}"
+        )
+        headers = _build_storage_headers(user_id=user_id, access_token=access_token)
+
+        client = httpx.Client(timeout=60.0)
+        stream_ctx = client.stream("GET", object_url, headers=headers)
+        try:
+            resp = stream_ctx.__enter__()
+        except Exception as e:
+            client.close()
+            raise RuntimeError(f"Supabase Storage stream connection failed: {str(e)}")
+
+        if resp.status_code == 404:
+            stream_ctx.__exit__(None, None, None)
+            client.close()
+            raise FileNotFoundError("Document file not found in storage.")
+        if resp.status_code in (401, 403):
+            stream_ctx.__exit__(None, None, None)
+            client.close()
+            raise PermissionError("Not authorized to access this document file.")
+        if resp.status_code >= 400:
+            status_code = resp.status_code
+            stream_ctx.__exit__(None, None, None)
+            client.close()
+            raise RuntimeError(f"Supabase Storage Download failed with status {status_code}.")
+
+        content_type = resp.headers.get("content-type")
+        content_length = resp.headers.get("content-length")
+
+        def _iter_chunks() -> Iterator[bytes]:
+            try:
+                for chunk in resp.iter_bytes(chunk_size=65536):
+                    if chunk:
+                        yield chunk
+            finally:
+                try:
+                    stream_ctx.__exit__(None, None, None)
+                finally:
+                    client.close()
+
+        return _iter_chunks(), content_type, content_length
 
     @classmethod
     def delete_document(
