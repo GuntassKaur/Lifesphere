@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
   ArrowRight,
   BookOpen,
@@ -13,6 +13,8 @@ import {
   FileText,
   Home,
   Image as ImageIcon,
+  Lock,
+  MessageSquare,
   Network,
   Package,
   PiggyBank,
@@ -21,1082 +23,2182 @@ import {
   Sparkles,
   Users,
   Zap,
-  ChevronDown,
+  ChevronRight,
+  Layers,
 } from 'lucide-react';
 import { useAuthStore } from '@/store/useAuthStore';
 
-interface EcosystemNode {
-  id: string;
+interface SpaceLink {
   label: string;
-  subtitle: string;
   href: string;
-  x: number;
-  y: number;
-  color: string;
-  example: string;
+  screenshot: string;
+  caption: string;
 }
 
-const ECOSYSTEM_NODES: EcosystemNode[] = [
-  {
-    id: 'library',
-    label: 'My Library',
-    subtitle: 'Documents, Photos & Graph',
-    href: '/documents',
-    x: 18,
-    y: 26,
-    color: '#E6CB97',
-    example:
-      'Upload a refrigerator warranty PDF or receipt. LifeSphere extracts OCR text, indexes it for Orbit AI, and links it in your Memory Graph.',
-  },
-  {
-    id: 'journal',
-    label: 'Memory Book',
-    subtitle: 'Editorial Journal Chapters',
-    href: '/journal',
-    x: 82,
-    y: 24,
-    color: '#C4A068',
-    example:
-      'Write reflections or scan handwritten notes into Roman-numeral chapters with On This Day lookbacks and suggested reminders.',
-  },
-  {
-    id: 'lifestream',
-    label: 'LifeStream',
-    subtitle: 'Timeline & Reminders',
-    href: '/timeline',
-    x: 14,
-    y: 72,
-    color: '#9DBFA9',
-    example:
-      'Review travel memories, uploaded documents, photos, and upcoming bill or warranty due dates on one chronological spine.',
-  },
-  {
-    id: 'money',
-    label: 'Money & Savings',
-    subtitle: 'Subscriptions & Safe-to-Save',
-    href: '/safe-to-save',
-    x: 84,
-    y: 74,
-    color: '#9DBFA9',
-    example:
-      'Track monthly recurring subscriptions alongside your deterministic Safe-to-Save reserve and savings goals without guesswork.',
-  },
-  {
-    id: 'energy',
-    label: 'Home & Energy',
-    subtitle: 'Bills & Simulated 3D Twin',
-    href: '/twin',
-    x: 34,
-    y: 86,
-    color: '#E6CB97',
-    example:
-      'Log electricity bills, inspect tariff slabs, and test simulated what-if AC or work-from-home hours in the 3D Household Twin.',
-  },
-  {
-    id: 'people',
-    label: 'People & Spaces',
-    subtitle: 'Circles, Connect, Space & ReHome',
-    href: '/circles',
-    x: 68,
-    y: 86,
-    color: '#D9A27A',
-    example:
-      'Share household spaces in Circles, message via @ls-id handles in Connect, map storage boxes in Space, or swap items in ReHome.',
-  },
-];
+interface SpaceCategory {
+  id: string;
+  number: string;
+  title: string;
+  tagline: string;
+  description: string;
+  accent: string;
+  icon: React.ComponentType<{ size?: number; style?: React.CSSProperties }>;
+  primaryHref: string;
+  screenshot: string;
+  modules: SpaceLink[];
+}
 
-const CAPABILITY_SECTIONS = [
+const SEVEN_SPACES: SpaceCategory[] = [
   {
-    id: 'library',
-    eyebrow: '01 • MY LIBRARY',
-    title: 'Documents Vault, Photos & Memory Graph',
-    what: 'Store PDFs, bills, warranties, and personal photographs in your private archive with automatic OCR text extraction and EXIF timeline organization.',
-    why: 'Important paperwork and memories stay searchable and connected instead of buried across phone folders and email attachments.',
-    example: 'Example: Upload a home insurance PDF once — search any policy number later or inspect how it links to your reminders in Memory Graph.',
-    primaryHref: '/documents',
-    primaryLabel: 'Explore Documents',
-    secondaryHref: '/photos',
-    secondaryLabel: 'Open Photos',
-    tertiaryHref: '/graph',
-    tertiaryLabel: 'Memory Graph',
+    id: 'home',
+    number: '01',
+    title: 'Home',
+    tagline: 'Personal Life Command Center',
+    description:
+      'Start every day from one calm overview uniting your archive counts, upcoming reminders, Safe-to-Save posture, and Household Twin status.',
+    accent: '#C4A068',
+    icon: Home,
+    primaryHref: '/dashboard',
+    screenshot: '/screenshots/dashboard.png',
+    modules: [
+      {
+        label: 'Command Center',
+        href: '/dashboard',
+        screenshot: '/screenshots/dashboard.png',
+        caption: 'Unified daily overview across all seven LifeSphere spaces.',
+      },
+    ],
+  },
+  {
+    id: 'orbit-ai',
+    number: '02',
+    title: 'Orbit AI',
+    tagline: 'Grounded Archive Co-Pilot',
+    description:
+      'Ask natural-language questions across your uploaded documents, memories, Safe-to-Save ledger, and simulated Household Twin scenarios.',
+    accent: '#E6CB97',
+    icon: Bot,
+    primaryHref: '/chat',
+    screenshot: '/screenshots/chat.png',
+    modules: [
+      {
+        label: 'Orbit AI Assistant',
+        href: '/chat',
+        screenshot: '/screenshots/chat.png',
+        caption: 'Conversational intelligence grounded in your own saved records.',
+      },
+    ],
+  },
+  {
+    id: 'my-library',
+    number: '03',
+    title: 'My Library',
+    tagline: 'Documents, Photos & Memory Graph',
+    description:
+      'Keep bills, warranties, personal photographs, and semantic relationships in an encrypted private vault with OCR, streaming downloads, and graph links.',
     accent: '#C4A068',
     icon: FileText,
-    dark: false,
+    primaryHref: '/documents',
+    screenshot: '/screenshots/documents.png',
+    modules: [
+      {
+        label: 'Documents Vault',
+        href: '/documents',
+        screenshot: '/screenshots/documents.png',
+        caption: 'OCR extraction, AI summaries, and authenticated streaming downloads.',
+      },
+      {
+        label: 'Photos Vault',
+        href: '/photos',
+        screenshot: '/screenshots/photos.png',
+        caption: 'Private photo archive organized by timeline and context.',
+      },
+      {
+        label: 'Memory Graph',
+        href: '/graph',
+        screenshot: '/screenshots/graph.png',
+        caption: 'Interactive knowledge graph connecting people, documents, and events.',
+      },
+    ],
   },
   {
-    id: 'memory-book',
-    eyebrow: '02 • MEMORY BOOK',
-    title: 'Your personal story, bound like a book.',
-    what: 'An editorial two-page journal organized into chapters with Roman numerals, On This Day lookbacks, PDF/image OCR import, and optional AI text cleanup.',
-    why: 'Journaling feels calm and timeless rather than like a sterile note-taking spreadsheet.',
-    example: 'Example: Import a scanned handwritten diary page, keep your original text preserved, and turn a mentioned date into a reminder.',
-    primaryHref: '/journal',
-    primaryLabel: 'Open Memory Book',
-    accent: '#2F5D46',
+    id: 'life',
+    number: '04',
+    title: 'Life',
+    tagline: 'Memory Book, LifeStream & Reminders',
+    description:
+      'Write in Roman-numeral Memory Book chapters, revisit On This Day entries, browse your LifeStream timeline, and never miss a renewal.',
+    accent: '#9DBFA9',
     icon: BookOpen,
-    dark: true,
-  },
-  {
-    id: 'lifestream',
-    eyebrow: '03 • LIFESTREAM & PLANNING',
-    title: 'Timeline chapters and timely reminders.',
-    what: 'LifeStream weaves your memory events, journal entries, documents, and photos into a single chronological story paired with due-date reminders.',
-    why: 'See what happened across any month or year alongside upcoming obligations.',
-    example: 'Example: Filter 2026 chapters by travel memories or review upcoming insurance and utility due dates before they slip.',
-    primaryHref: '/timeline',
-    primaryLabel: 'Explore LifeStream',
-    secondaryHref: '/upcoming',
-    secondaryLabel: 'View Reminders',
-    accent: '#9C7A47',
-    icon: Compass,
-    dark: false,
+    primaryHref: '/journal',
+    screenshot: '/screenshots/journal.png',
+    modules: [
+      {
+        label: 'Memory Book',
+        href: '/journal',
+        screenshot: '/screenshots/journal.png',
+        caption: 'Two-page editorial journal with handwritten OCR import and chapters.',
+      },
+      {
+        label: 'LifeStream',
+        href: '/timeline',
+        screenshot: '/screenshots/timeline.png',
+        caption: 'Chronological spine of memories, documents, and milestones.',
+      },
+      {
+        label: 'Reminders',
+        href: '/upcoming',
+        screenshot: '/screenshots/upcoming.png',
+        caption: 'Due dates for bills, warranties, and personal commitments.',
+      },
+    ],
   },
   {
     id: 'money',
-    eyebrow: '04 • MONEY & SAVINGS',
-    title: 'Subscriptions and deterministic Safe-to-Save.',
-    what: 'Monitor recurring monthly or yearly subscriptions and calculate your safe monthly savings capacity from your income, bills, and goals.',
-    why: 'Understand what you can reliably set aside each month using transparent math rather than opaque estimates.',
-    example: 'Example: Add your streaming and cloud plans, set an emergency fund goal, and see your monthly safe-to-save buffer update.',
-    primaryHref: '/safe-to-save',
-    primaryLabel: 'Explore Safe-to-Save',
-    secondaryHref: '/subscriptions',
-    secondaryLabel: 'Subscriptions',
-    accent: '#2F5D46',
+    number: '05',
+    title: 'Money',
+    tagline: 'Safe-to-Save & Subscriptions',
+    description:
+      'See what is deterministically safe to set aside each month alongside recurring subscriptions and household utility obligations.',
+    accent: '#E6CB97',
     icon: PiggyBank,
-    dark: true,
+    primaryHref: '/safe-to-save',
+    screenshot: '/screenshots/safe-to-save.png',
+    modules: [
+      {
+        label: 'Safe-to-Save',
+        href: '/safe-to-save',
+        screenshot: '/screenshots/safe-to-save.png',
+        caption: 'Deterministic monthly reserve calculation with transparent breakdown.',
+      },
+      {
+        label: 'Subscriptions',
+        href: '/subscriptions',
+        screenshot: '/screenshots/subscriptions.png',
+        caption: 'Recurring services, billing cycles, and annual cost visibility.',
+      },
+    ],
   },
   {
     id: 'home-energy',
-    eyebrow: '05 • HOME & ENERGY',
-    title: 'Utility bills, tariff analytics, and Simulated 3D Twin.',
-    what: 'Record electricity and household utility bills, inspect progressive tariff slabs, and explore a 3D cutaway Household Twin.',
-    why: 'Test how changing AC hours or shifting laundry off-peak affects your projected bill before the month ends.',
-    example: 'Example: Upload a monthly electricity bill and adjust room appliance sliders in the Simulated 3D Twin to estimate potential savings.',
-    badge: 'Twin uses clearly labeled physics simulations',
-    primaryHref: '/twin',
-    primaryLabel: 'Open Household Twin',
-    secondaryHref: '/analytics',
-    secondaryLabel: 'Energy Analytics',
-    accent: '#C4A068',
+    number: '06',
+    title: 'Home & Energy',
+    tagline: 'Simulated 3D Twin & Energy Analytics',
+    description:
+      'Analyze electricity bills and tariff slabs, and explore clearly labelled simulated what-if appliance schedules in your 3D Household Twin.',
+    accent: '#9DBFA9',
     icon: Cpu,
-    dark: false,
+    primaryHref: '/twin',
+    screenshot: '/screenshots/twin.png',
+    modules: [
+      {
+        label: 'Household Twin',
+        href: '/twin',
+        screenshot: '/screenshots/twin.png',
+        caption: 'Clearly labelled simulated 3D home twin for what-if energy scenarios.',
+      },
+      {
+        label: 'Energy Analytics',
+        href: '/analytics',
+        screenshot: '/screenshots/analytics.png',
+        caption: 'Tariff slab analysis, bill history, and simulated savings comparisons.',
+      },
+    ],
   },
   {
     id: 'people-spaces',
-    eyebrow: '06 • PEOPLE & SPACES',
-    title: 'Circles, Connect, Space Intelligence & ReHome.',
-    what: 'Collaborate in private Circles, message via verified @ls-id handles in Connect, catalog physical boxes in Space, and swap or donate items in ReHome.',
-    why: 'Household life involves shared spaces, family coordination, and physical belongings — not just digital files.',
-    example: 'Example: Catalog winter storage boxes by room in Space Intelligence or list an unused study lamp for swap in ReHome.',
-    primaryHref: '/circles',
-    primaryLabel: 'Explore Circles',
-    secondaryHref: '/connect',
-    secondaryLabel: 'Connect',
-    tertiaryHref: '/space',
-    tertiaryLabel: 'Space & ReHome',
+    number: '07',
+    title: 'People & Spaces',
+    tagline: 'Circles, Connect, Space & ReHome',
+    description:
+      'Coordinate with family in Circles, message via @ls-id handles in Connect, map stored belongings in Space Intelligence, or pass items on in ReHome.',
     accent: '#D9A27A',
     icon: Users,
-    dark: true,
+    primaryHref: '/circles',
+    screenshot: '/screenshots/circles.png',
+    modules: [
+      {
+        label: 'Circles',
+        href: '/circles',
+        screenshot: '/screenshots/circles.png',
+        caption: 'Trusted household and family sharing circles.',
+      },
+      {
+        label: 'Connect',
+        href: '/connect',
+        screenshot: '/screenshots/connect.png',
+        caption: 'Direct messaging with @ls-id household handles.',
+      },
+      {
+        label: 'Space Intelligence',
+        href: '/space',
+        screenshot: '/screenshots/space.png',
+        caption: 'Track rooms, boxes, and where seasonal belongings are stored.',
+      },
+      {
+        label: 'ReHome',
+        href: '/rehome',
+        screenshot: '/screenshots/rehome.png',
+        caption: 'Give away or exchange household items within your community.',
+      },
+    ],
   },
 ];
 
-const FAQS = [
+const FEATURE_STORIES = [
   {
-    q: 'What makes LifeSphere different from separate notes, finance, and drive apps?',
-    a: 'Instead of scattering PDFs, bills, journal entries, and reminders across five disconnected tools, LifeSphere indexes your personal records in one private archive so Orbit AI, LifeStream, and Memory Graph connect them together.',
+    id: 'story-library',
+    eyebrow: 'MY LIBRARY • /DOCUMENTS • /PHOTOS • /GRAPH',
+    title: 'Documents Vault, Photos Vault & Memory Graph.',
+    body: 'Upload PDFs or images into Documents Vault for OCR text extraction, AI summaries, and authenticated streaming downloads. Keep personal photographs organized in Photos Vault, and see how people, documents, and milestones link together in Memory Graph.',
+    bullets: [
+      'Documents Vault: OCR extraction, AI summaries, and secure streaming downloads',
+      'Photos Vault: Private photo archive organized by timeline and context',
+      'Memory Graph: Interactive relationships across your saved archive',
+    ],
+    screenshot: '/screenshots/documents.png',
+    secondaryScreenshots: [
+      { src: '/screenshots/photos.png', label: 'Photos Vault' },
+      { src: '/screenshots/graph.png', label: 'Memory Graph' },
+    ],
+    alt: 'LifeSphere Documents Vault interface',
+    primaryHref: '/documents',
+    primaryLabel: 'Explore Documents Vault',
+    secondaryHref: '/graph',
+    secondaryLabel: 'View Memory Graph',
+    dark: false,
+    reverse: false,
   },
   {
-    q: 'Is the Household Twin reading live smart-meter hardware?',
-    a: 'No. Household Twin appliance breakdowns and what-if scenarios are clearly labeled physics simulations calibrated from your entered appliances and uploaded utility bills — no external IoT hardware is required.',
+    id: 'story-journal',
+    eyebrow: 'LIFE • /JOURNAL • /TIMELINE • /UPCOMING',
+    title: 'Memory Book, LifeStream & Reminders.',
+    body: 'Memory Book preserves your reflections in Roman-numeral chapters with two-page spreads, On This Day lookbacks, and handwritten page OCR import—while LifeStream and Reminders keep milestones and due dates on one calm spine.',
+    bullets: [
+      'Memory Book: Two-page editorial book layout with chapter covers',
+      'LifeStream: Chronological timeline uniting memories, photos, and records',
+      'Reminders: Proactive due-date tracking for bills, warranties, and renewals',
+    ],
+    screenshot: '/screenshots/journal.png',
+    secondaryScreenshots: [
+      { src: '/screenshots/timeline.png', label: 'LifeStream' },
+      { src: '/screenshots/upcoming.png', label: 'Reminders' },
+    ],
+    alt: 'LifeSphere Memory Book interface',
+    primaryHref: '/journal',
+    primaryLabel: 'Open Memory Book',
+    secondaryHref: '/timeline',
+    secondaryLabel: 'Browse LifeStream',
+    dark: true,
+    reverse: true,
   },
   {
-    q: 'Does Safe-to-Save require connecting my bank account?',
-    a: 'No. Safe-to-Save and Subscriptions use your own entered financial profile, savings goals, and utility/subscription records with deterministic calculations — no external banking credentials are requested.',
+    id: 'story-money',
+    eyebrow: 'MONEY • /SAFE-TO-SAVE • /SUBSCRIPTIONS',
+    title: 'Safe-to-Save & Subscriptions.',
+    body: 'Safe-to-Save calculates what is deterministically safe to set aside each month after essential living costs, utility obligations, and recurring Subscriptions—giving you clear cash-flow visibility with zero automatic bank transfers.',
+    bullets: [
+      'Safe-to-Save: Transparent monthly reserve math and emergency buffer targets',
+      'Subscriptions: Recurring billing cycles and annual cost breakdown',
+      'Advisory-only calculations — you stay in full control of every transfer',
+    ],
+    screenshot: '/screenshots/safe-to-save.png',
+    secondaryScreenshots: [
+      { src: '/screenshots/subscriptions.png', label: 'Subscriptions' },
+    ],
+    alt: 'LifeSphere Safe-to-Save financial intelligence interface',
+    primaryHref: '/safe-to-save',
+    primaryLabel: 'Open Safe-to-Save',
+    secondaryHref: '/subscriptions',
+    secondaryLabel: 'Manage Subscriptions',
+    dark: false,
+    reverse: false,
   },
   {
-    q: 'Where should I start after signing in?',
-    a: 'Start on the Overview Dashboard: upload one document (such as a bill or warranty), write a short entry in Memory Book, or ask Orbit AI a question about what you just saved.',
+    id: 'story-energy',
+    eyebrow: 'HOME & ENERGY • /TWIN • /ANALYTICS',
+    title: 'Household Twin & Energy Analytics.',
+    body: 'Log electricity bills in Energy Analytics to inspect tariff slabs, then explore clearly labelled simulated what-if appliance schedules inside the 3D Household Twin—without claiming live smart-home IoT hardware control.',
+    bullets: [
+      'Household Twin: Interactive 3D home twin for simulated what-if scenarios',
+      'Energy Analytics: Bill history, tariff-slab breakdown, and savings estimates',
+      'Clear provenance labels distinguishing logged bills from simulated schedules',
+    ],
+    screenshot: '/screenshots/twin.png',
+    secondaryScreenshots: [
+      { src: '/screenshots/analytics.png', label: 'Energy Analytics' },
+    ],
+    alt: 'LifeSphere 3D Household Twin interface',
+    primaryHref: '/twin',
+    primaryLabel: 'Explore Household Twin',
+    secondaryHref: '/analytics',
+    secondaryLabel: 'Open Energy Analytics',
+    dark: true,
+    reverse: true,
+  },
+  {
+    id: 'story-people-spaces',
+    eyebrow: 'PEOPLE & SPACES • /CIRCLES • /CONNECT • /SPACE • /REHOME',
+    title: 'Circles, Connect, Space Intelligence & ReHome.',
+    body: 'Share household context with trusted family in Circles, message via @ls-id handles in Connect, track where seasonal belongings are stored in Space Intelligence, and pass unused items on in ReHome.',
+    bullets: [
+      'Circles & Connect: Private family circles and @ls-id direct messaging',
+      'Space Intelligence: Room-and-box inventory tracking for household items',
+      'ReHome: Give away or exchange unused household items within your community',
+    ],
+    screenshot: '/screenshots/space.png',
+    secondaryScreenshots: [
+      { src: '/screenshots/circles.png', label: 'Circles' },
+      { src: '/screenshots/connect.png', label: 'Connect' },
+      { src: '/screenshots/rehome.png', label: 'ReHome' },
+    ],
+    alt: 'LifeSphere Space Intelligence interface',
+    primaryHref: '/space',
+    primaryLabel: 'Open Space Intelligence',
+    secondaryHref: '/circles',
+    secondaryLabel: 'Explore Circles',
+    dark: false,
+    reverse: false,
+  },
+];
+
+const HOW_IT_WORKS_STEPS = [
+  {
+    step: '01',
+    title: 'Organize',
+    description:
+      'Bring documents, photos, journal chapters, subscriptions, utility bills, and storage boxes into one structured personal space.',
+    route: '/documents',
+    routeLabel: 'Documents Vault',
+  },
+  {
+    step: '02',
+    title: 'Connect',
+    description:
+      'LifeSphere extracts OCR text, builds vector embeddings, and links records across your Memory Graph, LifeStream, and Circles.',
+    route: '/graph',
+    routeLabel: 'Memory Graph',
+  },
+  {
+    step: '03',
+    title: 'Understand',
+    description:
+      'See deterministic Safe-to-Save reserves, tariff-slab energy breakdowns, and clearly labelled simulated Household Twin scenarios.',
+    route: '/safe-to-save',
+    routeLabel: 'Safe-to-Save',
+  },
+  {
+    step: '04',
+    title: 'Take Action',
+    description:
+      'Ask Orbit AI grounded questions, download original files securely, set due-date reminders, or coordinate with family in Connect.',
+    route: '/chat',
+    routeLabel: 'Orbit AI Assistant',
   },
 ];
 
 export default function LandingPage() {
-  const prefersReduced = useReducedMotion();
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  const [selectedNodeId, setSelectedNodeId] = useState<string>('library');
-  const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const { user, token } = useAuthStore();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const isAuthenticated = mounted && Boolean(user && token);
+  const prefersReducedMotion = useReducedMotion();
+  const reduceMotion = mounted && Boolean(prefersReducedMotion);
 
-  const activeNode =
-    ECOSYSTEM_NODES.find((n) => n.id === selectedNodeId) || ECOSYSTEM_NODES[0];
+  const [activeSpaceId, setActiveSpaceId] = useState<string>(SEVEN_SPACES[0].id);
+  const [activeModuleIndex, setActiveModuleIndex] = useState<number>(0);
+
+  const activeSpace =
+    SEVEN_SPACES.find((s) => s.id === activeSpaceId) || SEVEN_SPACES[0];
+  const activeModule =
+    activeSpace.modules[activeModuleIndex] || activeSpace.modules[0];
+
+  const handleSelectSpace = (id: string) => {
+    setActiveSpaceId(id);
+    setActiveModuleIndex(0);
+  };
+
+  const primaryCtaHref = isAuthenticated ? '/dashboard' : '/login';
+  const primaryCtaLabel = isAuthenticated ? 'Open Dashboard' : 'Get Started';
+
+  const revealProps = reduceMotion
+    ? {}
+    : {
+        initial: { opacity: 0, y: 20 },
+        whileInView: { opacity: 1, y: 0 },
+        viewport: { once: true, margin: '-80px' },
+        transition: { duration: 0.65, ease: [0.16, 1, 0.3, 1] as const },
+      };
 
   return (
     <div
       style={{
         minHeight: '100vh',
-        background: '#0C0705',
+        backgroundColor: '#0C0705',
         color: '#FBF7ED',
-        fontFamily: 'var(--font-sans)',
         overflowX: 'hidden',
+        fontFamily: 'var(--font-sans)',
       }}
     >
-      {/* ══ 1. STICKY CINEMATIC NAVIGATION ════════════════════════════════════ */}
+      {/* Top Sticky Editorial Navigation */}
       <header
         style={{
           position: 'sticky',
           top: 0,
           zIndex: 50,
-          background: 'rgba(12, 7, 5, 0.86)',
+          backgroundColor: 'rgba(12, 7, 5, 0.88)',
           backdropFilter: 'blur(14px)',
-          borderBottom: '1px solid rgba(196, 160, 104, 0.22)',
+          borderBottom: '1px solid rgba(196, 160, 104, 0.18)',
         }}
       >
         <div
           style={{
-            maxWidth: 1240,
+            maxWidth: 1280,
             margin: '0 auto',
-            padding: '12px clamp(16px, 3vw, 28px)',
+            padding: '14px 24px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            gap: 14,
+            gap: 16,
           }}
         >
           <Link
             href="/"
             style={{
-              display: 'inline-flex',
+              display: 'flex',
               alignItems: 'center',
-              gap: 10,
+              gap: 12,
               textDecoration: 'none',
-              color: '#FBF7ED',
             }}
           >
-            <span
+            <div
               style={{
-                width: 34,
-                height: 34,
-                borderRadius: 8,
-                background: '#241912',
+                width: 36,
+                height: 36,
+                borderRadius: 10,
+                background: 'linear-gradient(135deg, #241912 0%, #18100B 100%)',
                 border: '1px solid rgba(196, 160, 104, 0.45)',
-                display: 'inline-flex',
+                display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 fontFamily: 'var(--font-display)',
                 fontSize: 20,
                 fontWeight: 700,
-                color: '#C4A068',
+                color: '#E6CB97',
               }}
             >
               L
-            </span>
+            </div>
             <div>
-              <div style={{ fontFamily: 'var(--font-display)', fontSize: 20, fontWeight: 600, lineHeight: 1 }}>
+              <div
+                style={{
+                  fontFamily: 'var(--font-display)',
+                  fontSize: 21,
+                  fontWeight: 700,
+                  color: '#FBF7ED',
+                  lineHeight: 1.05,
+                }}
+              >
                 LifeSphere
               </div>
-              <div style={{ fontFamily: 'var(--font-mono)', fontSize: 9, letterSpacing: '0.12em', color: '#C4A068', textTransform: 'uppercase' }}>
+              <div
+                style={{
+                  fontFamily: 'var(--font-mono)',
+                  fontSize: 9.5,
+                  letterSpacing: '0.16em',
+                  color: '#C4A068',
+                  textTransform: 'uppercase',
+                }}
+              >
                 Personal Life OS
               </div>
             </div>
           </Link>
 
           <nav
-            aria-label="Landing Navigation"
+            aria-label="Primary sections"
             className="hidden md:flex"
-            style={{ alignItems: 'center', gap: 24, fontSize: 13.5, color: '#D8CBB2' }}
+            style={{ alignItems: 'center', gap: 28 }}
           >
-            <a href="#ecosystem" style={{ color: 'inherit', textDecoration: 'none' }}>Ecosystem</a>
-            <a href="#orbit-ai" style={{ color: 'inherit', textDecoration: 'none' }}>Orbit AI</a>
-            <a href="#capabilities" style={{ color: 'inherit', textDecoration: 'none' }}>Capabilities</a>
-            <a href="#faq" style={{ color: 'inherit', textDecoration: 'none' }}>FAQ</a>
+            {[
+              { label: 'Ecosystem', href: '#ecosystem' },
+              { label: 'Features', href: '#features' },
+              { label: 'Showcase', href: '#showcase' },
+              { label: 'Orbit AI', href: '#orbit-ai' },
+              { label: 'Privacy', href: '#privacy' },
+            ].map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                style={{
+                  fontSize: 13.5,
+                  fontWeight: 500,
+                  color: '#D8CBB2',
+                  textDecoration: 'none',
+                }}
+              >
+                {item.label}
+              </a>
+            ))}
           </nav>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-            {isAuthenticated ? (
-              <Link href="/dashboard" className="ls-btn-gold" style={{ padding: '8px 14px', whiteSpace: 'nowrap' }}>
-                <span>Dashboard</span>
-                <ArrowRight size={14} />
-              </Link>
-            ) : (
-              <>
-                <Link
-                  href="/login"
-                  style={{
-                    color: '#E6CB97',
-                    fontSize: 12.5,
-                    fontWeight: 600,
-                    textDecoration: 'none',
-                    padding: '7px 10px',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  Sign In
-                </Link>
-                <Link href="/login" className="ls-btn-gold" style={{ padding: '8px 14px', whiteSpace: 'nowrap', fontSize: 12.5 }}>
-                  <span>Get Started</span>
-                  <ArrowRight size={13} />
-                </Link>
-              </>
-            )}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <Link
+              href="/login"
+              className="hidden sm:inline-flex"
+              style={{
+                padding: '9px 16px',
+                borderRadius: 8,
+                border: '1px solid rgba(196, 160, 104, 0.34)',
+                color: '#FBF7ED',
+                fontSize: 13,
+                fontWeight: 600,
+                textDecoration: 'none',
+              }}
+            >
+              {isAuthenticated ? 'Switch Account' : 'Sign In'}
+            </Link>
+            <Link
+              href={primaryCtaHref}
+              style={{
+                padding: '9px 18px',
+                borderRadius: 8,
+                backgroundColor: '#C4A068',
+                color: '#18100B',
+                fontSize: 13,
+                fontWeight: 700,
+                textDecoration: 'none',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+              }}
+            >
+              <span>{primaryCtaLabel}</span>
+              <ArrowRight size={14} />
+            </Link>
           </div>
         </div>
       </header>
 
-      {/* ══ 2. CINEMATIC HERO (SCENE 1, 5 & 6 FILM MOTIF) ═════════════════════ */}
+      {/* 1. CINEMATIC HERO */}
       <section
+        id="hero"
         style={{
           position: 'relative',
-          padding: 'clamp(40px, 6.5vw, 88px) clamp(16px, 3vw, 28px) clamp(52px, 6.5vw, 84px)',
-          background: 'radial-gradient(circle at 50% 30%, #342113 0%, #18100B 48%, #0C0705 100%)',
-          borderBottom: '1px solid rgba(196, 160, 104, 0.22)',
-          overflow: 'hidden',
-        }}
-      >
-        {/* Ambient Rotating Orbit Rings & Starlight Glow */}
-        <div
-          aria-hidden="true"
-          style={{
-            position: 'absolute',
-            inset: 0,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            pointerEvents: 'none',
-            zIndex: 1,
-          }}
-        >
-          <motion.div
-            animate={prefersReduced ? undefined : { rotate: 360 }}
-            transition={{ duration: 48, repeat: Infinity, ease: 'linear' }}
-            style={{
-              width: 'min(620px, 130vw)',
-              height: 'min(620px, 130vw)',
-              borderRadius: '50%',
-              border: '1px dashed rgba(196, 160, 104, 0.16)',
-              position: 'absolute',
-            }}
-          />
-          <motion.div
-            animate={prefersReduced ? undefined : { rotate: -360 }}
-            transition={{ duration: 34, repeat: Infinity, ease: 'linear' }}
-            style={{
-              width: 'min(390px, 86vw)',
-              height: 'min(390px, 86vw)',
-              borderRadius: '50%',
-              border: '1px solid rgba(230, 203, 151, 0.12)',
-              boxShadow: '0 0 90px rgba(196, 160, 104, 0.14)',
-              position: 'absolute',
-            }}
-          />
-        </div>
-
-        <div
-          style={{
-            maxWidth: 1120,
-            margin: '0 auto',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            textAlign: 'center',
-            gap: 18,
-            position: 'relative',
-            zIndex: 2,
-          }}
-        >
-          {/* Film-inspired Animated Orbital Emblem */}
-          <motion.div
-            initial={prefersReduced ? false : { opacity: 0, scale: 0.86 }}
-            animate={prefersReduced ? { opacity: 1 } : { opacity: 1, scale: 1, y: [0, -5, 0] }}
-            transition={{
-              opacity: { duration: 0.7 },
-              scale: { duration: 0.7 },
-              y: { duration: 5, repeat: Infinity, ease: 'easeInOut' },
-            }}
-            style={{
-              width: 92,
-              height: 92,
-              padding: 10,
-              borderRadius: '50%',
-              background: 'radial-gradient(circle, rgba(196, 160, 104, 0.18) 0%, transparent 70%)',
-              boxShadow: '0 0 36px rgba(196, 160, 104, 0.25)',
-            }}
-          >
-            <svg viewBox="0 0 100 100" style={{ width: '100%', height: '100%' }} aria-hidden="true">
-              <circle cx="50" cy="50" r="44" fill="none" stroke="#C4A068" strokeWidth="1.4" opacity="0.9" />
-              <motion.g
-                animate={prefersReduced ? undefined : { rotate: 360 }}
-                transition={{ duration: 20, repeat: Infinity, ease: 'linear' }}
-                style={{ transformOrigin: '50px 50px' }}
-              >
-                <ellipse cx="50" cy="50" rx="17" ry="44" fill="none" stroke="#C4A068" strokeWidth="1.3" />
-                <ellipse cx="50" cy="50" rx="34" ry="44" fill="none" stroke="#E6CB97" strokeWidth="1.2" opacity="0.75" />
-                <path d="M6 50H94" stroke="#C4A068" strokeWidth="1.3" opacity="0.85" />
-              </motion.g>
-              <circle cx="50" cy="50" r="5" fill="#F3DDAE" />
-            </svg>
-          </motion.div>
-
-          <span className="ls-badge-gold">
-            <Sparkles size={12} />
-            <span>Personal Life Operating System</span>
-          </span>
-
-          <motion.h1
-            initial={prefersReduced ? false : { opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.65, delay: 0.08 }}
-            style={{
-              fontFamily: 'var(--font-display)',
-              fontSize: 'clamp(2.45rem, 6vw, 4.65rem)',
-              fontWeight: 600,
-              lineHeight: 1.04,
-              letterSpacing: '-0.01em',
-              margin: 0,
-              maxWidth: 880,
-              color: '#FBF7ED',
-            }}
-          >
-            Your entire life.
-            <br />
-            <span style={{ color: '#E6CB97', fontStyle: 'italic' }}>One intelligent space.</span>
-          </motion.h1>
-
-          <p
-            style={{
-              fontFamily: 'var(--font-prose)',
-              fontSize: 'clamp(0.98rem, 1.7vw, 1.24rem)',
-              lineHeight: 1.65,
-              color: '#D8CBB2',
-              maxWidth: 680,
-              margin: 0,
-            }}
-          >
-            LifeSphere brings together your documents, photographs, journal chapters, utility bills,
-            subscriptions, savings goals, and trusted circles — unified by Orbit AI so nothing important gets lost.
-          </p>
-
-          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 12, paddingTop: 6 }}>
-            <Link href={isAuthenticated ? '/dashboard' : '/login'} className="ls-btn-gold" style={{ padding: '12px 22px', fontSize: 14 }}>
-              <span>{isAuthenticated ? 'Open Command Center' : 'Get Started'}</span>
-              <ArrowRight size={15} />
-            </Link>
-            <Link
-              href="/dashboard"
-              className="ls-btn-secondary"
-              style={{
-                padding: '12px 22px',
-                fontSize: 14,
-                background: 'rgba(251, 247, 237, 0.08)',
-                backdropFilter: 'blur(12px)',
-                color: '#FBF7ED',
-                border: '1px solid rgba(196, 160, 104, 0.42)',
-              }}
-            >
-              <span>Preview Live Workspace</span>
-            </Link>
-          </div>
-
-          {/* Floating Glassmorphic Scene-5 Preview Cards (Visible & Animated on Mobile + Desktop) */}
-          <div
-            style={{
-              marginTop: 18,
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-              gap: 12,
-              width: '100%',
-            }}
-          >
-            {[
-              {
-                kicker: 'ORBIT AI',
-                title: 'Ask across your archive',
-                detail: 'Grounded answers citing your uploaded PDFs & memories.',
-                href: '/chat',
-                delay: 0.1,
-              },
-              {
-                kicker: 'MEMORY BOOK',
-                title: 'Chapters bound like a book',
-                detail: 'Roman-numeral spreads, On This Day & OCR import.',
-                href: '/journal',
-                delay: 0.2,
-              },
-              {
-                kicker: 'SIMULATED TWIN',
-                title: '3D Home & Energy Planner',
-                detail: 'Bill-calibrated what-if appliance & tariff simulations.',
-                href: '/twin',
-                delay: 0.3,
-              },
-            ].map((card) => (
-              <motion.div
-                key={card.kicker}
-                initial={prefersReduced ? false : { opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.55, delay: card.delay }}
-                whileHover={prefersReduced ? undefined : { y: -4 }}
-              >
-                <Link
-                  href={card.href}
-                  className="ls-glass-walnut"
-                  style={{
-                    padding: '14px 16px',
-                    textDecoration: 'none',
-                    textAlign: 'left',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 4,
-                    height: '100%',
-                  }}
-                >
-                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', color: '#C4A068' }}>
-                    {card.kicker}
-                  </span>
-                  <span style={{ fontFamily: 'var(--font-display)', fontSize: 20, fontWeight: 600, color: '#FBF7ED' }}>
-                    {card.title}
-                  </span>
-                  <span style={{ fontSize: 12.5, color: '#D8CBB2', lineHeight: 1.5 }}>
-                    {card.detail}
-                  </span>
-                </Link>
-              </motion.div>
-            ))}
-          </div>
-
-          {/* 6-Pillar Quick Strip */}
-          <div
-            style={{
-              marginTop: 6,
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
-              gap: 10,
-              width: '100%',
-            }}
-          >
-            {[
-              { label: 'My Library', desc: 'Docs, OCR & Photos', href: '/documents' },
-              { label: 'Memory Book', desc: 'Editorial Journal', href: '/journal' },
-              { label: 'LifeStream', desc: 'Timeline & Reminders', href: '/timeline' },
-              { label: 'Money & Savings', desc: 'Subs & Safe-to-Save', href: '/safe-to-save' },
-              { label: 'Home & Energy', desc: 'Bills & Simulated Twin', href: '/twin' },
-              { label: 'People & Spaces', desc: 'Circles, Space & ReHome', href: '/circles' },
-            ].map((item) => (
-              <Link
-                key={item.label}
-                href={item.href}
-                className="ls-glass-walnut"
-                style={{
-                  padding: '11px 13px',
-                  textDecoration: 'none',
-                  textAlign: 'left',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 2,
-                }}
-              >
-                <span style={{ fontSize: 12.5, fontWeight: 700, color: '#E6CB97' }}>{item.label}</span>
-                <span style={{ fontSize: 11, color: '#D8CBB2' }}>{item.desc}</span>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ══ 3. CONNECTED ECOSYSTEM CONSTELLATION (SCENE 4 FILM MOTIF) ════════ */}
-      <section
-        id="ecosystem"
-        style={{
-          padding: 'clamp(52px, 6vw, 84px) clamp(16px, 3vw, 28px)',
-          background: '#18100B',
-          borderBottom: '1px solid rgba(196, 160, 104, 0.2)',
-        }}
-      >
-        <div style={{ maxWidth: 1180, margin: '0 auto' }}>
-          <div style={{ textAlign: 'center', maxWidth: 700, margin: '0 auto 36px' }}>
-            <div className="ls-editorial-kicker">CONNECTED ECOSYSTEM</div>
-            <h2
-              style={{
-                fontFamily: 'var(--font-display)',
-                fontSize: 'clamp(2rem, 3.8vw, 3rem)',
-                fontWeight: 600,
-                color: '#FBF7ED',
-                margin: '6px 0 10px',
-                lineHeight: 1.1,
-              }}
-            >
-              See how your life connects.
-            </h2>
-            <p style={{ fontFamily: 'var(--font-prose)', fontSize: 15, color: '#D8CBB2', margin: 0, lineHeight: 1.6 }}>
-              Click any pillar around Orbit AI to see how everyday documents, bills, memories, and plans work together.
-            </p>
-          </div>
-
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-              gap: 24,
-              alignItems: 'center',
-            }}
-          >
-            {/* Interactive Constellation SVG */}
-            <div
-              className="ls-section-dark"
-              style={{ position: 'relative', height: 340, overflow: 'hidden', padding: 16 }}
-            >
-              <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}>
-                {ECOSYSTEM_NODES.map((n) => (
-                  <line
-                    key={n.id}
-                    x1="50"
-                    y1="50"
-                    x2={n.x}
-                    y2={n.y}
-                    stroke={selectedNodeId === n.id ? '#E6CB97' : 'rgba(196, 160, 104, 0.35)'}
-                    strokeWidth={selectedNodeId === n.id ? '0.65' : '0.35'}
-                    strokeDasharray={selectedNodeId === n.id ? undefined : '1.4 1.4'}
-                  />
-                ))}
-              </svg>
-
-              {/* Central Orbit AI Sun */}
-              <Link
-                href="/chat"
-                style={{
-                  position: 'absolute',
-                  left: '50%',
-                  top: '50%',
-                  transform: 'translate(-50%, -50%)',
-                  width: 82,
-                  height: 82,
-                  borderRadius: '50%',
-                  background: 'radial-gradient(circle at 35% 30%, #F3DDAE, #C4A068 50%, #6B4A1E)',
-                  boxShadow: '0 0 36px rgba(196, 160, 104, 0.55)',
-                  color: '#18100B',
-                  textDecoration: 'none',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  zIndex: 3,
-                  fontWeight: 800,
-                  fontSize: 11.5,
-                }}
-              >
-                <Bot size={18} />
-                <span>Orbit AI</span>
-              </Link>
-
-              {ECOSYSTEM_NODES.map((node) => {
-                const isSel = node.id === selectedNodeId;
-                return (
-                  <button
-                    key={node.id}
-                    type="button"
-                    onClick={() => setSelectedNodeId(node.id)}
-                    style={{
-                      position: 'absolute',
-                      left: `${node.x}%`,
-                      top: `${node.y}%`,
-                      transform: 'translate(-50%, -50%)',
-                      padding: '6px 11px',
-                      borderRadius: 999,
-                      border: isSel ? '1px solid #F3DDAE' : '1px solid rgba(196, 160, 104, 0.38)',
-                      background: isSel ? '#C4A068' : '#241912',
-                      color: isSel ? '#18100B' : '#FBF7ED',
-                      fontSize: 11.5,
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      whiteSpace: 'nowrap',
-                      zIndex: isSel ? 4 : 2,
-                      boxShadow: isSel ? '0 0 18px rgba(196, 160, 104, 0.45)' : '0 6px 14px rgba(12, 7, 5, 0.5)',
-                    }}
-                  >
-                    {node.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Selected Pillar Detail Card */}
-            <div className="ls-section-ivory" style={{ padding: '26px 28px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-              <span className="ls-badge-forest" style={{ alignSelf: 'flex-start' }}>
-                {activeNode.subtitle}
-              </span>
-              <h3
-                style={{
-                  fontFamily: 'var(--font-display)',
-                  fontSize: 30,
-                  fontWeight: 600,
-                  margin: 0,
-                  color: '#18100B',
-                }}
-              >
-                {activeNode.label}
-              </h3>
-              <p className="ls-editorial-lead" style={{ margin: 0 }}>
-                {activeNode.example}
-              </p>
-              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', paddingTop: 4 }}>
-                <Link href={activeNode.href} className="ls-btn-primary">
-                  <span>Explore {activeNode.label}</span>
-                  <ArrowRight size={14} />
-                </Link>
-                <Link href="/login" className="ls-btn-secondary">
-                  <span>Sign In to Use</span>
-                </Link>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ══ 4. DEDICATED ORBIT AI SHOWCASE ════════════════════════════════════ */}
-      <section
-        id="orbit-ai"
-        style={{
-          padding: 'clamp(48px, 6vw, 76px) clamp(16px, 3vw, 28px)',
-          background: '#F5EFE2',
-          color: '#18100B',
-          borderBottom: '1px solid rgba(110, 82, 52, 0.18)',
+          background:
+            'radial-gradient(ellipse 80% 60% at 50% 0%, rgba(196, 160, 104, 0.14) 0%, rgba(24, 16, 11, 0.96) 55%, #0C0705 100%)',
+          padding: '68px 24px 88px',
+          borderBottom: '1px solid rgba(196, 160, 104, 0.16)',
         }}
       >
         <div
           style={{
-            maxWidth: 1180,
+            maxWidth: 1280,
             margin: '0 auto',
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-            gap: 28,
+            gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))',
+            gap: 48,
             alignItems: 'center',
           }}
         >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div className="ls-editorial-kicker" style={{ color: '#9C7A47' }}>ORBIT AI • PERSONAL INTELLIGENCE</div>
-            <h2
+          {/* Hero Copy */}
+          <div>
+            <div
               style={{
-                fontFamily: 'var(--font-display)',
-                fontSize: 'clamp(1.9rem, 3.4vw, 2.8rem)',
-                fontWeight: 600,
-                margin: 0,
-                lineHeight: 1.1,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 8,
+                padding: '6px 14px',
+                borderRadius: 999,
+                backgroundColor: 'rgba(196, 160, 104, 0.12)',
+                border: '1px solid rgba(196, 160, 104, 0.34)',
+                fontFamily: 'var(--font-mono)',
+                fontSize: 11,
+                letterSpacing: '0.16em',
+                color: '#E6CB97',
+                textTransform: 'uppercase',
+                marginBottom: 22,
               }}
             >
-              Ask questions across everything you&apos;ve saved.
-            </h2>
-            <p className="ls-editorial-lead" style={{ margin: 0 }}>
-              Orbit AI searches your uploaded documents, Memory Book entries, timeline events, reminders, and
-              Household Twin context using vector &amp; keyword retrieval — and cites the exact source record.
+              <Sparkles size={13} />
+              <span>Personal Life Operating System</span>
+            </div>
+
+            <h1
+              style={{
+                fontFamily: 'var(--font-display)',
+                fontSize: 'clamp(42px, 6vw, 72px)',
+                fontWeight: 600,
+                lineHeight: 1.03,
+                letterSpacing: '-0.02em',
+                color: '#FBF7ED',
+                margin: '0 0 22px',
+              }}
+            >
+              Your Entire Life.
+              <br />
+              <span style={{ color: '#C4A068', fontStyle: 'italic' }}>
+                One Intelligent Space.
+              </span>
+            </h1>
+
+            <p
+              style={{
+                fontFamily: 'var(--font-prose)',
+                fontSize: 18,
+                lineHeight: 1.68,
+                color: '#D8CBB2',
+                maxWidth: 560,
+                margin: '0 0 30px',
+              }}
+            >
+              Documents, memories, photos, finances, reminders and the people who
+              matter — bring everything together in one AI-powered personal space.
             </p>
-            <div style={{ paddingTop: 6 }}>
-              <Link href="/chat" className="ls-btn-primary">
-                <Bot size={15} style={{ color: '#C4A068' }} />
-                <span>Open Orbit AI</span>
-                <ArrowRight size={14} />
+
+            <div
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: 12,
+                marginBottom: 28,
+              }}
+            >
+              <a
+                href="#ecosystem"
+                style={{
+                  padding: '13px 24px',
+                  borderRadius: 10,
+                  backgroundColor: 'rgba(36, 25, 18, 0.85)',
+                  border: '1px solid rgba(196, 160, 104, 0.4)',
+                  color: '#FBF7ED',
+                  fontSize: 14.5,
+                  fontWeight: 600,
+                  textDecoration: 'none',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 8,
+                }}
+              >
+                <span>Explore LifeSphere</span>
+                <ChevronRight size={16} />
+              </a>
+              <Link
+                href={primaryCtaHref}
+                style={{
+                  padding: '13px 26px',
+                  borderRadius: 10,
+                  backgroundColor: '#C4A068',
+                  color: '#18100B',
+                  fontSize: 14.5,
+                  fontWeight: 700,
+                  textDecoration: 'none',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 8,
+                }}
+              >
+                <span>{primaryCtaLabel}</span>
+                <ArrowRight size={16} />
               </Link>
             </div>
-          </div>
 
-          {/* Grounded Q&A Visual Preview */}
-          <div className="ls-section-dark" style={{ padding: '22px 24px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <span
-                style={{
-                  width: 28,
-                  height: 28,
-                  borderRadius: '50%',
-                  background: 'radial-gradient(circle at 35% 30%, #F3DDAE, #C4A068 55%, #6B4A1E)',
-                  flexShrink: 0,
-                }}
-              />
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: '#E6CB97', letterSpacing: '0.08em' }}>
-                GROUNDED ARCHIVE ASSISTANT
-              </span>
-            </div>
-            <div style={{ background: 'rgba(251, 247, 237, 0.06)', border: '1px solid rgba(196, 160, 104, 0.25)', borderRadius: 10, padding: '12px 14px', fontSize: 13.5, color: '#FBF7ED' }}>
-              &ldquo;When does my refrigerator warranty expire, and what was my March electricity bill?&rdquo;
-            </div>
-            <div style={{ background: 'rgba(47, 93, 70, 0.24)', border: '1px solid rgba(157, 191, 169, 0.35)', borderRadius: 10, padding: '12px 14px', fontSize: 13, color: '#E2EFE7', lineHeight: 1.55 }}>
-              Your answers are retrieved directly from your indexed PDFs and records, with clickable source citations back to Documents Vault and Timeline.
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ══ 5. ALL CAPABILITIES SHOWCASE (ALTERNATING WALNUT & IVORY) ════════ */}
-      <section id="capabilities">
-        {CAPABILITY_SECTIONS.map((cap) => {
-          const Icon = cap.icon;
-          const isDark = cap.dark;
-          return (
             <div
-              key={cap.id}
               style={{
-                padding: 'clamp(44px, 5.5vw, 72px) clamp(16px, 3vw, 28px)',
-                background: isDark ? '#18100B' : '#F5EFE2',
-                color: isDark ? '#FBF7ED' : '#18100B',
-                borderBottom: isDark
-                  ? '1px solid rgba(196, 160, 104, 0.18)'
-                  : '1px solid rgba(110, 82, 52, 0.18)',
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: 8,
+              }}
+            >
+              {[
+                { label: 'Documents Vault', href: '/documents' },
+                { label: 'Memory Book', href: '/journal' },
+                { label: 'Orbit AI', href: '/chat' },
+                { label: 'Safe-to-Save', href: '/safe-to-save' },
+                { label: 'Household Twin', href: '/twin' },
+              ].map((pill) => (
+                <Link
+                  key={pill.href}
+                  href={pill.href}
+                  style={{
+                    fontSize: 12,
+                    fontFamily: 'var(--font-mono)',
+                    color: '#D8CBB2',
+                    padding: '5px 11px',
+                    borderRadius: 6,
+                    backgroundColor: 'rgba(255, 255, 255, 0.04)',
+                    border: '1px solid rgba(196, 160, 104, 0.2)',
+                    textDecoration: 'none',
+                  }}
+                >
+                  {pill.label}
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          {/* Hero Visual: Animated Orbital Emblem + Real Application Screenshots */}
+          <div style={{ position: 'relative' }}>
+            <motion.div
+              aria-hidden="true"
+              animate={reduceMotion ? undefined : { rotate: 360 }}
+              transition={reduceMotion ? undefined : { duration: 48, repeat: Infinity, ease: 'linear' }}
+              style={{
+                position: 'absolute',
+                inset: '-24px',
+                borderRadius: '50%',
+                border: '1px dashed rgba(196, 160, 104, 0.2)',
+                pointerEvents: 'none',
+              }}
+            />
+            <div
+              style={{
+                position: 'relative',
+                borderRadius: 16,
+                overflow: 'hidden',
+                border: '1px solid rgba(196, 160, 104, 0.38)',
+                backgroundColor: '#18100B',
+                boxShadow: '0 28px 70px rgba(0, 0, 0, 0.55)',
               }}
             >
               <div
                 style={{
-                  maxWidth: 1180,
-                  margin: '0 auto',
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))',
-                  gap: 26,
+                  padding: '10px 14px',
+                  borderBottom: '1px solid rgba(196, 160, 104, 0.18)',
+                  display: 'flex',
                   alignItems: 'center',
+                  justifyContent: 'space-between',
+                  backgroundColor: '#120B08',
                 }}
               >
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                  <div className="ls-editorial-kicker" style={{ color: isDark ? '#C4A068' : '#9C7A47' }}>
-                    {cap.eyebrow}
-                  </div>
-                  <h2
-                    style={{
-                      fontFamily: 'var(--font-display)',
-                      fontSize: 'clamp(1.8rem, 3.2vw, 2.55rem)',
-                      fontWeight: 600,
-                      margin: 0,
-                      lineHeight: 1.12,
-                    }}
-                  >
-                    {cap.title}
-                  </h2>
-                  <p
-                    style={{
-                      fontFamily: 'var(--font-prose)',
-                      fontSize: 15,
-                      lineHeight: 1.65,
-                      margin: 0,
-                      color: isDark ? '#D8CBB2' : '#4A3A2A',
-                    }}
-                  >
-                    {cap.what}
-                  </p>
-                  <p
-                    style={{
-                      fontSize: 13.5,
-                      lineHeight: 1.6,
-                      margin: 0,
-                      color: isDark ? '#B5A38C' : '#6F5F4A',
-                    }}
-                  >
-                    <strong style={{ color: isDark ? '#E6CB97' : '#18100B' }}>Why it helps:</strong> {cap.why}
-                  </p>
-
-                  {cap.badge && (
-                    <span className={isDark ? 'ls-badge-gold' : 'ls-badge-forest'} style={{ alignSelf: 'flex-start' }}>
-                      <ShieldCheck size={12} />
-                      <span>{cap.badge}</span>
-                    </span>
-                  )}
-
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, paddingTop: 6 }}>
-                    <Link
-                      href={cap.primaryHref}
-                      className={isDark ? 'ls-btn-gold' : 'ls-btn-primary'}
-                    >
-                      <span>{cap.primaryLabel}</span>
-                      <ArrowRight size={14} />
-                    </Link>
-                    {cap.secondaryHref && cap.secondaryLabel && (
-                      <Link
-                        href={cap.secondaryHref}
-                        className="ls-btn-secondary"
-                        style={
-                          isDark
-                            ? {
-                                background: 'rgba(251, 247, 237, 0.08)',
-                                color: '#FBF7ED',
-                                border: '1px solid rgba(196, 160, 104, 0.35)',
-                              }
-                            : undefined
-                        }
-                      >
-                        <span>{cap.secondaryLabel}</span>
-                      </Link>
-                    )}
-                    {cap.tertiaryHref && cap.tertiaryLabel && (
-                      <Link
-                        href={cap.tertiaryHref}
-                        className="ls-btn-secondary"
-                        style={
-                          isDark
-                            ? {
-                                background: 'rgba(251, 247, 237, 0.08)',
-                                color: '#FBF7ED',
-                                border: '1px solid rgba(196, 160, 104, 0.35)',
-                              }
-                            : undefined
-                        }
-                      >
-                        <span>{cap.tertiaryLabel}</span>
-                      </Link>
-                    )}
-                  </div>
-                </div>
-
-                {/* Everyday Use-Case Card */}
-                <div
-                  className={isDark ? 'ls-section-ivory' : 'ls-section-dark'}
+                <span
                   style={{
-                    padding: '24px 26px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 14,
+                    fontFamily: 'var(--font-mono)',
+                    fontSize: 11,
+                    color: '#C4A068',
+                    letterSpacing: '0.1em',
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <span
-                      style={{
-                        width: 40,
-                        height: 40,
-                        borderRadius: 10,
-                        background: isDark ? '#18100B' : 'rgba(196, 160, 104, 0.16)',
-                        border: '1px solid rgba(196, 160, 104, 0.4)',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        color: '#C4A068',
-                      }}
-                    >
-                      <Icon size={18} />
-                    </span>
-                    <span
-                      style={{
-                        fontFamily: 'var(--font-mono)',
-                        fontSize: 10.5,
-                        color: isDark ? '#9C7A47' : '#E6CB97',
-                        letterSpacing: '0.08em',
-                        textTransform: 'uppercase',
-                      }}
-                    >
-                      Everyday Workflow
-                    </span>
-                  </div>
-                  <p
-                    style={{
-                      fontFamily: 'var(--font-prose)',
-                      fontSize: 15,
-                      lineHeight: 1.65,
-                      margin: 0,
-                      color: isDark ? '#18100B' : '#FBF7ED',
-                    }}
-                  >
-                    {cap.example}
-                  </p>
+                  LIFESPHERE • COMMAND CENTER (/DASHBOARD)
+                </span>
+                <span
+                  style={{
+                    fontFamily: 'var(--font-mono)',
+                    fontSize: 10.5,
+                    color: '#9DBFA9',
+                  }}
+                >
+                  LIVE PRODUCT PREVIEW
+                </span>
+              </div>
+              <img
+                src="/screenshots/dashboard.png"
+                alt="LifeSphere Command Center dashboard screenshot"
+                style={{ width: '100%', height: 'auto', display: 'block' }}
+              />
+            </div>
+
+            <div
+              className="hidden sm:grid"
+              style={{
+                gridTemplateColumns: '1fr 1fr',
+                gap: 12,
+                marginTop: 14,
+              }}
+            >
+              <div
+                style={{
+                  borderRadius: 10,
+                  overflow: 'hidden',
+                  border: '1px solid rgba(196, 160, 104, 0.28)',
+                  backgroundColor: '#18100B',
+                }}
+              >
+                <img
+                  src="/screenshots/documents.png"
+                  alt="LifeSphere Documents Vault screenshot"
+                  style={{ width: '100%', height: 120, objectFit: 'cover', objectPosition: 'top', display: 'block' }}
+                />
+                <div
+                  style={{
+                    padding: '6px 10px',
+                    fontFamily: 'var(--font-mono)',
+                    fontSize: 10.5,
+                    color: '#E6CB97',
+                  }}
+                >
+                  Documents Vault (/documents)
+                </div>
+              </div>
+              <div
+                style={{
+                  borderRadius: 10,
+                  overflow: 'hidden',
+                  border: '1px solid rgba(157, 191, 169, 0.28)',
+                  backgroundColor: '#18100B',
+                }}
+              >
+                <img
+                  src="/screenshots/twin.png"
+                  alt="LifeSphere Simulated 3D Household Twin screenshot"
+                  style={{ width: '100%', height: 120, objectFit: 'cover', objectPosition: 'top', display: 'block' }}
+                />
+                <div
+                  style={{
+                    padding: '6px 10px',
+                    fontFamily: 'var(--font-mono)',
+                    fontSize: 10.5,
+                    color: '#9DBFA9',
+                  }}
+                >
+                  Simulated 3D Twin (/twin)
                 </div>
               </div>
             </div>
-          );
-        })}
+          </div>
+        </div>
       </section>
 
-      {/* ══ 6. FAQ + FINAL CTA + FOOTER ═══════════════════════════════════════ */}
+      {/* 2. PROBLEM AND VISION */}
       <section
-        id="faq"
+        id="vision"
         style={{
-          padding: 'clamp(48px, 6vw, 76px) clamp(16px, 3vw, 28px)',
-          background: '#0C0705',
-          color: '#FBF7ED',
+          backgroundColor: '#F5EFE2',
+          color: '#18100B',
+          padding: '84px 24px',
+          borderBottom: '1px solid rgba(110, 82, 52, 0.16)',
         }}
       >
-        <div style={{ maxWidth: 880, margin: '0 auto' }}>
-          <div style={{ textAlign: 'center', marginBottom: 28 }}>
-            <div className="ls-editorial-kicker">QUESTIONS &amp; CLARITY</div>
+        <motion.div
+          {...revealProps}
+          style={{
+            maxWidth: 1200,
+            margin: '0 auto',
+          }}
+        >
+          <div
+            style={{
+              fontFamily: 'var(--font-mono)',
+              fontSize: 11.5,
+              letterSpacing: '0.16em',
+              color: '#9C7A47',
+              textTransform: 'uppercase',
+              marginBottom: 12,
+            }}
+          >
+            WHY LIFESPHERE EXISTS
+          </div>
+          <h2
+            style={{
+              fontFamily: 'var(--font-display)',
+              fontSize: 'clamp(32px, 4.2vw, 48px)',
+              fontWeight: 600,
+              lineHeight: 1.12,
+              margin: '0 0 36px',
+              maxWidth: 780,
+            }}
+          >
+            Modern households run across a dozen disconnected folders.
+          </h2>
+
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))',
+              gap: 24,
+            }}
+          >
+            <div
+              style={{
+                backgroundColor: '#EFE6D4',
+                border: '1px solid rgba(110, 82, 52, 0.2)',
+                borderRadius: 14,
+                padding: 30,
+              }}
+            >
+              <div
+                style={{
+                  fontFamily: 'var(--font-mono)',
+                  fontSize: 11,
+                  letterSpacing: '0.14em',
+                  color: '#963B2D',
+                  textTransform: 'uppercase',
+                  marginBottom: 10,
+                }}
+              >
+                THE FRAGMENTATION
+              </div>
+              <h3
+                style={{
+                  fontFamily: 'var(--font-display)',
+                  fontSize: 26,
+                  fontWeight: 600,
+                  margin: '0 0 12px',
+                }}
+              >
+                Important context gets lost between tools.
+              </h3>
+              <p
+                style={{
+                  fontFamily: 'var(--font-prose)',
+                  fontSize: 15.5,
+                  lineHeight: 1.7,
+                  color: '#4A3A2A',
+                  margin: 0,
+                }}
+              >
+                Warranties sit in email attachments, handwritten memories sit in
+                notebooks, utility bills never inform monthly savings, and nobody
+                remembers which closet box holds seasonal belongings.
+              </p>
+            </div>
+
+            <div
+              style={{
+                backgroundColor: '#18100B',
+                color: '#FBF7ED',
+                border: '1px solid rgba(196, 160, 104, 0.35)',
+                borderRadius: 14,
+                padding: 30,
+              }}
+            >
+              <div
+                style={{
+                  fontFamily: 'var(--font-mono)',
+                  fontSize: 11,
+                  letterSpacing: '0.14em',
+                  color: '#9DBFA9',
+                  textTransform: 'uppercase',
+                  marginBottom: 10,
+                }}
+              >
+                THE LIFESPHERE VISION
+              </div>
+              <h3
+                style={{
+                  fontFamily: 'var(--font-display)',
+                  fontSize: 26,
+                  fontWeight: 600,
+                  margin: '0 0 12px',
+                  color: '#FBF7ED',
+                }}
+              >
+                One calm, structured personal operating system.
+              </h3>
+              <p
+                style={{
+                  fontFamily: 'var(--font-prose)',
+                  fontSize: 15.5,
+                  lineHeight: 1.7,
+                  color: '#D8CBB2',
+                  margin: 0,
+                }}
+              >
+                LifeSphere connects your archive, personal journal, cash-flow
+                safety, simulated household energy twin, and shared spaces—so you
+                can search, ask Orbit AI, and plan with clarity.
+              </p>
+            </div>
+          </div>
+        </motion.div>
+      </section>
+
+      {/* 3. SEVEN CONNECTED SPACES */}
+      <section
+        id="ecosystem"
+        style={{
+          backgroundColor: '#18100B',
+          color: '#FBF7ED',
+          padding: '88px 24px',
+          borderBottom: '1px solid rgba(196, 160, 104, 0.16)',
+        }}
+      >
+        <motion.div
+          {...revealProps}
+          style={{
+            maxWidth: 1280,
+            margin: '0 auto',
+          }}
+        >
+          <div style={{ maxWidth: 740, marginBottom: 42 }}>
+            <div
+              style={{
+                fontFamily: 'var(--font-mono)',
+                fontSize: 11.5,
+                letterSpacing: '0.16em',
+                color: '#C4A068',
+                textTransform: 'uppercase',
+                marginBottom: 10,
+              }}
+            >
+              CONNECTED ECOSYSTEM
+            </div>
             <h2
               style={{
                 fontFamily: 'var(--font-display)',
-                fontSize: 'clamp(1.9rem, 3.4vw, 2.7rem)',
+                fontSize: 'clamp(34px, 4.4vw, 50px)',
                 fontWeight: 600,
-                margin: '6px 0 0',
+                lineHeight: 1.1,
+                margin: '0 0 14px',
               }}
             >
-              Frequently Asked Questions
+              Seven Connected Spaces.
             </h2>
+            <p
+              style={{
+                fontFamily: 'var(--font-prose)',
+                fontSize: 16.5,
+                lineHeight: 1.7,
+                color: '#D8CBB2',
+                margin: 0,
+              }}
+            >
+              Every sidebar category in LifeSphere maps to real, working modules
+              that share context without clutter.
+            </p>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {FAQS.map((item, idx) => {
-              const open = openFaq === idx;
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))',
+              gap: 20,
+            }}
+          >
+            {SEVEN_SPACES.map((space) => {
+              const Icon = space.icon;
               return (
                 <div
-                  key={item.q}
-                  className="ls-glass-walnut"
-                  style={{ overflow: 'hidden' }}
+                  key={space.id}
+                  style={{
+                    backgroundColor: '#241912',
+                    border: '1px solid rgba(196, 160, 104, 0.24)',
+                    borderRadius: 14,
+                    overflow: 'hidden',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                  }}
                 >
-                  <button
-                    type="button"
-                    onClick={() => setOpenFaq(open ? null : idx)}
-                    aria-expanded={open}
+                  <div>
+                    <div
+                      style={{
+                        height: 150,
+                        overflow: 'hidden',
+                        borderBottom: '1px solid rgba(196, 160, 104, 0.16)',
+                        position: 'relative',
+                      }}
+                    >
+                      <img
+                        src={space.screenshot}
+                        alt={`${space.title} screenshot`}
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'cover',
+                          objectPosition: 'top',
+                          display: 'block',
+                        }}
+                      />
+                      <span
+                        style={{
+                          position: 'absolute',
+                          top: 10,
+                          left: 10,
+                          padding: '3px 9px',
+                          borderRadius: 999,
+                          backgroundColor: 'rgba(12, 7, 5, 0.85)',
+                          border: '1px solid rgba(196, 160, 104, 0.38)',
+                          fontFamily: 'var(--font-mono)',
+                          fontSize: 10.5,
+                          color: space.accent,
+                        }}
+                      >
+                        {space.number} • {space.title.toUpperCase()}
+                      </span>
+                    </div>
+
+                    <div style={{ padding: 20 }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 8,
+                          marginBottom: 8,
+                        }}
+                      >
+                        <Icon size={16} style={{ color: space.accent }} />
+                        <h3
+                          style={{
+                            fontFamily: 'var(--font-display)',
+                            fontSize: 24,
+                            fontWeight: 600,
+                            margin: 0,
+                            color: '#FBF7ED',
+                          }}
+                        >
+                          {space.title}
+                        </h3>
+                      </div>
+                      <div
+                        style={{
+                          fontSize: 12.5,
+                          fontWeight: 600,
+                          color: space.accent,
+                          marginBottom: 8,
+                        }}
+                      >
+                        {space.tagline}
+                      </div>
+                      <p
+                        style={{
+                          fontSize: 13.5,
+                          lineHeight: 1.6,
+                          color: '#D8CBB2',
+                          margin: '0 0 14px',
+                        }}
+                      >
+                        {space.description}
+                      </p>
+
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                        {space.modules.map((mod) => (
+                          <Link
+                            key={mod.href}
+                            href={mod.href}
+                            style={{
+                              fontSize: 11.5,
+                              fontFamily: 'var(--font-mono)',
+                              color: '#FBF7ED',
+                              padding: '4px 9px',
+                              borderRadius: 6,
+                              backgroundColor: 'rgba(12, 7, 5, 0.65)',
+                              border: '1px solid rgba(196, 160, 104, 0.24)',
+                              textDecoration: 'none',
+                            }}
+                          >
+                            {mod.label}
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div
                     style={{
-                      width: '100%',
-                      padding: '16px 20px',
-                      background: 'transparent',
-                      border: 'none',
-                      color: '#FBF7ED',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      gap: 12,
-                      textAlign: 'left',
-                      fontSize: 14.5,
-                      fontWeight: 600,
-                      cursor: 'pointer',
+                      padding: '12px 20px',
+                      borderTop: '1px solid rgba(196, 160, 104, 0.14)',
+                      backgroundColor: 'rgba(12, 7, 5, 0.35)',
                     }}
                   >
-                    <span>{item.q}</span>
-                    <ChevronDown
-                      size={16}
+                    <Link
+                      href={space.primaryHref}
                       style={{
-                        color: '#C4A068',
-                        flexShrink: 0,
-                        transform: open ? 'rotate(180deg)' : 'none',
-                        transition: 'transform 0.2s ease',
+                        fontSize: 12.5,
+                        fontWeight: 700,
+                        color: space.accent,
+                        textDecoration: 'none',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 6,
                       }}
-                    />
-                  </button>
-                  {open && (
-                    <div style={{ padding: '0 20px 16px', fontSize: 13.5, lineHeight: 1.65, color: '#D8CBB2' }}>
-                      {item.a}
-                    </div>
-                  )}
+                    >
+                      <span>Explore {space.title}</span>
+                      <ArrowRight size={13} />
+                    </Link>
+                  </div>
                 </div>
               );
             })}
           </div>
+        </motion.div>
+      </section>
 
-          <hr className="ls-gold-rule" style={{ margin: '44px 0 32px' }} />
+      {/* 4. INDIVIDUAL FEATURE STORIES */}
+      <section id="features">
+        {FEATURE_STORIES.map((story) => (
+          <div
+            key={story.id}
+            style={{
+              backgroundColor: story.dark ? '#18100B' : '#F5EFE2',
+              color: story.dark ? '#FBF7ED' : '#18100B',
+              padding: '84px 24px',
+              borderBottom: story.dark
+                ? '1px solid rgba(196, 160, 104, 0.16)'
+                : '1px solid rgba(110, 82, 52, 0.16)',
+            }}
+          >
+            <motion.div
+              {...revealProps}
+              style={{
+                maxWidth: 1240,
+                margin: '0 auto',
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))',
+                gap: 44,
+                alignItems: 'center',
+              }}
+            >
+              <div>
+                <div
+                  style={{
+                    fontFamily: 'var(--font-mono)',
+                    fontSize: 11,
+                    letterSpacing: '0.15em',
+                    color: story.dark ? '#C4A068' : '#9C7A47',
+                    textTransform: 'uppercase',
+                    marginBottom: 12,
+                  }}
+                >
+                  {story.eyebrow}
+                </div>
+                <h2
+                  style={{
+                    fontFamily: 'var(--font-display)',
+                    fontSize: 'clamp(30px, 4vw, 44px)',
+                    fontWeight: 600,
+                    lineHeight: 1.12,
+                    margin: '0 0 18px',
+                  }}
+                >
+                  {story.title}
+                </h2>
+                <p
+                  style={{
+                    fontFamily: 'var(--font-prose)',
+                    fontSize: 16,
+                    lineHeight: 1.72,
+                    color: story.dark ? '#D8CBB2' : '#4A3A2A',
+                    margin: '0 0 22px',
+                  }}
+                >
+                  {story.body}
+                </p>
 
-          <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
-            <h3 style={{ fontFamily: 'var(--font-display)', fontSize: 32, fontWeight: 600, margin: 0 }}>
-              Ready to organize your life archive?
-            </h3>
-            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: 'center' }}>
-              <Link href={isAuthenticated ? '/dashboard' : '/login'} className="ls-btn-gold" style={{ padding: '11px 22px' }}>
-                <span>{isAuthenticated ? 'Go to Dashboard' : 'Create Free Account'}</span>
-                <ArrowRight size={14} />
-              </Link>
-              <Link
-                href="/about"
-                className="ls-btn-secondary"
-                style={{
-                  background: 'rgba(251, 247, 237, 0.08)',
-                  color: '#FBF7ED',
-                  border: '1px solid rgba(196, 160, 104, 0.35)',
-                }}
-              >
-                <span>System Architecture</span>
-              </Link>
+                <ul
+                  style={{
+                    listStyle: 'none',
+                    padding: 0,
+                    margin: '0 0 26px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 10,
+                  }}
+                >
+                  {story.bullets.map((b) => (
+                    <li
+                      key={b}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'flex-start',
+                        gap: 10,
+                        fontSize: 14,
+                        color: story.dark ? '#FBF7ED' : '#20160F',
+                      }}
+                    >
+                      <span
+                        aria-hidden="true"
+                        style={{
+                          width: 7,
+                          height: 7,
+                          borderRadius: '50%',
+                          backgroundColor: story.dark ? '#9DBFA9' : '#2F5D46',
+                          marginTop: 7,
+                          flexShrink: 0,
+                        }}
+                      />
+                      <span>{b}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+                  <Link
+                    href={story.primaryHref}
+                    style={{
+                      padding: '11px 20px',
+                      borderRadius: 8,
+                      backgroundColor: story.dark ? '#C4A068' : '#18100B',
+                      color: story.dark ? '#18100B' : '#FBF7ED',
+                      fontSize: 13.5,
+                      fontWeight: 700,
+                      textDecoration: 'none',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 8,
+                    }}
+                  >
+                    <span>{story.primaryLabel}</span>
+                    <ArrowRight size={14} />
+                  </Link>
+                  <Link
+                    href={story.secondaryHref}
+                    style={{
+                      padding: '11px 18px',
+                      borderRadius: 8,
+                      border: story.dark
+                        ? '1px solid rgba(196, 160, 104, 0.34)'
+                        : '1px solid rgba(110, 82, 52, 0.3)',
+                      color: story.dark ? '#FBF7ED' : '#18100B',
+                      fontSize: 13.5,
+                      fontWeight: 600,
+                      textDecoration: 'none',
+                    }}
+                  >
+                    {story.secondaryLabel}
+                  </Link>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <div
+                  style={{
+                    borderRadius: 14,
+                    overflow: 'hidden',
+                    border: story.dark
+                      ? '1px solid rgba(196, 160, 104, 0.32)'
+                      : '1px solid rgba(110, 82, 52, 0.24)',
+                    boxShadow: '0 22px 50px rgba(14, 9, 5, 0.22)',
+                    backgroundColor: '#18100B',
+                  }}
+                >
+                  <img
+                    src={story.screenshot}
+                    alt={story.alt}
+                    style={{ width: '100%', height: 'auto', display: 'block' }}
+                  />
+                </div>
+                {story.secondaryScreenshots && story.secondaryScreenshots.length > 0 && (
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: `repeat(${story.secondaryScreenshots.length}, minmax(0, 1fr))`,
+                      gap: 10,
+                    }}
+                  >
+                    {story.secondaryScreenshots.map((sub) => (
+                      <div
+                        key={sub.src}
+                        style={{
+                          borderRadius: 10,
+                          overflow: 'hidden',
+                          border: story.dark
+                            ? '1px solid rgba(196, 160, 104, 0.24)'
+                            : '1px solid rgba(110, 82, 52, 0.2)',
+                          backgroundColor: '#18100B',
+                        }}
+                      >
+                        <img
+                          src={sub.src}
+                          alt={`${sub.label} screenshot`}
+                          style={{
+                            width: '100%',
+                            height: 100,
+                            objectFit: 'cover',
+                            objectPosition: 'top',
+                            display: 'block',
+                          }}
+                        />
+                        <div
+                          style={{
+                            padding: '5px 8px',
+                            fontFamily: 'var(--font-mono)',
+                            fontSize: 10.5,
+                            color: '#E6CB97',
+                          }}
+                        >
+                          {sub.label}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </motion.div>
+          </div>
+        ))}
+      </section>
+
+      {/* 5. INTERACTIVE PRODUCT SHOWCASE */}
+      <section
+        id="showcase"
+        style={{
+          backgroundColor: '#EFE6D4',
+          color: '#18100B',
+          padding: '88px 24px',
+          borderBottom: '1px solid rgba(110, 82, 52, 0.18)',
+        }}
+      >
+        <div style={{ maxWidth: 1240, margin: '0 auto' }}>
+          <div style={{ maxWidth: 740, marginBottom: 30 }}>
+            <div
+              style={{
+                fontFamily: 'var(--font-mono)',
+                fontSize: 11.5,
+                letterSpacing: '0.16em',
+                color: '#9C7A47',
+                textTransform: 'uppercase',
+                marginBottom: 10,
+              }}
+            >
+              INTERACTIVE PRODUCT SHOWCASE
             </div>
-            <p style={{ fontSize: 12, color: '#9C8A74', margin: '10px 0 0' }}>
-              LifeSphere • Personal Life Operating System
+            <h2
+              style={{
+                fontFamily: 'var(--font-display)',
+                fontSize: 'clamp(32px, 4.2vw, 48px)',
+                fontWeight: 600,
+                lineHeight: 1.12,
+                margin: '0 0 12px',
+              }}
+            >
+              Inspect every real screen inside LifeSphere.
+            </h2>
+            <p
+              style={{
+                fontFamily: 'var(--font-prose)',
+                fontSize: 16,
+                color: '#4A3A2A',
+                margin: 0,
+              }}
+            >
+              Switch between all seven navigation categories and their individual
+              routes below.
             </p>
+          </div>
+
+          {/* Category Switcher Tabs */}
+          <div
+            role="tablist"
+            aria-label="LifeSphere spaces showcase"
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: 8,
+              marginBottom: 22,
+            }}
+          >
+            {SEVEN_SPACES.map((space) => {
+              const selected = space.id === activeSpace.id;
+              return (
+                <button
+                  key={space.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => handleSelectSpace(space.id)}
+                  style={{
+                    padding: '10px 16px',
+                    borderRadius: 999,
+                    fontSize: 13,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    border: selected
+                      ? '1px solid #18100B'
+                      : '1px solid rgba(110, 82, 52, 0.28)',
+                    backgroundColor: selected ? '#18100B' : '#FBF7ED',
+                    color: selected ? '#FBF7ED' : '#18100B',
+                  }}
+                >
+                  {space.title}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Showcase Frame */}
+          <div
+            style={{
+              backgroundColor: '#18100B',
+              color: '#FBF7ED',
+              borderRadius: 16,
+              border: '1px solid rgba(196, 160, 104, 0.34)',
+              overflow: 'hidden',
+              boxShadow: '0 24px 56px rgba(14, 9, 5, 0.25)',
+            }}
+          >
+            <div
+              style={{
+                padding: '18px 24px',
+                borderBottom: '1px solid rgba(196, 160, 104, 0.18)',
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 14,
+              }}
+            >
+              <div>
+                <div
+                  style={{
+                    fontFamily: 'var(--font-mono)',
+                    fontSize: 11,
+                    color: '#C4A068',
+                    letterSpacing: '0.12em',
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  {activeSpace.number} • {activeSpace.title} • {activeModule.href}
+                </div>
+                <div
+                  style={{
+                    fontFamily: 'var(--font-prose)',
+                    fontSize: 15,
+                    color: '#D8CBB2',
+                    marginTop: 4,
+                  }}
+                >
+                  {activeModule.caption}
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+                {activeSpace.modules.map((mod, idx) => (
+                  <button
+                    key={mod.href}
+                    type="button"
+                    onClick={() => setActiveModuleIndex(idx)}
+                    style={{
+                      padding: '6px 12px',
+                      borderRadius: 6,
+                      fontSize: 12,
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      border:
+                        idx === activeModuleIndex
+                          ? '1px solid #C4A068'
+                          : '1px solid rgba(196, 160, 104, 0.25)',
+                      backgroundColor:
+                        idx === activeModuleIndex ? '#C4A068' : 'rgba(255, 255, 255, 0.05)',
+                      color: idx === activeModuleIndex ? '#18100B' : '#FBF7ED',
+                    }}
+                  >
+                    {mod.label}
+                  </button>
+                ))}
+                <Link
+                  href={activeModule.href}
+                  style={{
+                    padding: '7px 14px',
+                    borderRadius: 6,
+                    backgroundColor: '#2F5D46',
+                    color: '#FBF7ED',
+                    fontSize: 12,
+                    fontWeight: 700,
+                    textDecoration: 'none',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 5,
+                  }}
+                >
+                  <span>Open {activeModule.label}</span>
+                  <ArrowRight size={13} />
+                </Link>
+              </div>
+            </div>
+
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeModule.screenshot}
+                initial={reduceMotion ? false : { opacity: 0.4 }}
+                animate={{ opacity: 1 }}
+                exit={reduceMotion ? undefined : { opacity: 0.4 }}
+                transition={{ duration: 0.25 }}
+              >
+                <img
+                  src={activeModule.screenshot}
+                  alt={`${activeModule.label} live application screenshot`}
+                  style={{ width: '100%', height: 'auto', display: 'block' }}
+                />
+              </motion.div>
+            </AnimatePresence>
           </div>
         </div>
       </section>
+
+      {/* 6. HOW LIFESPHERE WORKS */}
+      <section
+        id="how-it-works"
+        style={{
+          backgroundColor: '#18100B',
+          color: '#FBF7ED',
+          padding: '84px 24px',
+          borderBottom: '1px solid rgba(196, 160, 104, 0.16)',
+        }}
+      >
+        <motion.div {...revealProps} style={{ maxWidth: 1200, margin: '0 auto' }}>
+          <div style={{ maxWidth: 680, marginBottom: 40 }}>
+            <div
+              style={{
+                fontFamily: 'var(--font-mono)',
+                fontSize: 11.5,
+                letterSpacing: '0.16em',
+                color: '#C4A068',
+                textTransform: 'uppercase',
+                marginBottom: 10,
+              }}
+            >
+              HOW LIFESPHERE WORKS
+            </div>
+            <h2
+              style={{
+                fontFamily: 'var(--font-display)',
+                fontSize: 'clamp(32px, 4.2vw, 46px)',
+                fontWeight: 600,
+                lineHeight: 1.12,
+                margin: 0,
+              }}
+            >
+              From raw paperwork to calm, queryable clarity.
+            </h2>
+          </div>
+
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+              gap: 22,
+            }}
+          >
+            {HOW_IT_WORKS_STEPS.map((item) => (
+              <div
+                key={item.step}
+                style={{
+                  backgroundColor: '#241912',
+                  border: '1px solid rgba(196, 160, 104, 0.24)',
+                  borderRadius: 14,
+                  padding: 28,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'space-between',
+                }}
+              >
+                <div>
+                  <div
+                    style={{
+                      fontFamily: 'var(--font-display)',
+                      fontSize: 38,
+                      fontWeight: 700,
+                      color: '#C4A068',
+                      lineHeight: 1,
+                      marginBottom: 14,
+                    }}
+                  >
+                    {item.step}
+                  </div>
+                  <h3
+                    style={{
+                      fontFamily: 'var(--font-display)',
+                      fontSize: 24,
+                      fontWeight: 600,
+                      margin: '0 0 10px',
+                    }}
+                  >
+                    {item.title}
+                  </h3>
+                  <p
+                    style={{
+                      fontSize: 14.5,
+                      lineHeight: 1.68,
+                      color: '#D8CBB2',
+                      margin: '0 0 18px',
+                    }}
+                  >
+                    {item.description}
+                  </p>
+                </div>
+                <Link
+                  href={item.route}
+                  style={{
+                    fontSize: 12.5,
+                    fontWeight: 700,
+                    color: '#E6CB97',
+                    textDecoration: 'none',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                  }}
+                >
+                  <span>Go to {item.routeLabel}</span>
+                  <ArrowRight size={13} />
+                </Link>
+              </div>
+            ))}
+          </div>
+        </motion.div>
+      </section>
+
+      {/* 7. MEET ORBIT AI */}
+      <section
+        id="orbit-ai"
+        style={{
+          backgroundColor: '#F5EFE2',
+          color: '#18100B',
+          padding: '88px 24px',
+          borderBottom: '1px solid rgba(110, 82, 52, 0.16)',
+        }}
+      >
+        <motion.div
+          {...revealProps}
+          style={{
+            maxWidth: 1240,
+            margin: '0 auto',
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))',
+            gap: 44,
+            alignItems: 'center',
+          }}
+        >
+          <div>
+            <div
+              style={{
+                fontFamily: 'var(--font-mono)',
+                fontSize: 11.5,
+                letterSpacing: '0.16em',
+                color: '#2F5D46',
+                textTransform: 'uppercase',
+                marginBottom: 12,
+              }}
+            >
+              MEET ORBIT AI • /CHAT
+            </div>
+            <h2
+              style={{
+                fontFamily: 'var(--font-display)',
+                fontSize: 'clamp(32px, 4.2vw, 48px)',
+                fontWeight: 600,
+                lineHeight: 1.1,
+                margin: '0 0 18px',
+              }}
+            >
+              Ask anything across your own household archive.
+            </h2>
+            <p
+              style={{
+                fontFamily: 'var(--font-prose)',
+                fontSize: 16,
+                lineHeight: 1.72,
+                color: '#4A3A2A',
+                margin: '0 0 22px',
+              }}
+            >
+              Orbit AI searches your embedded documents, Memory Book entries,
+              Space Intelligence inventory, Safe-to-Save ledger, and simulated
+              Household Twin—returning grounded answers with citations when records
+              exist, and clearly noting when AI synthesis is unavailable or needs
+              your verification.
+            </p>
+            <div
+              style={{
+                padding: '12px 16px',
+                borderRadius: 10,
+                backgroundColor: '#EFE6D4',
+                border: '1px solid rgba(110, 82, 52, 0.22)',
+                fontSize: 13,
+                color: '#4A3A2A',
+                marginBottom: 22,
+              }}
+            >
+              <strong style={{ color: '#18100B' }}>Example prompts:</strong>{' '}
+              &ldquo;How much can I reasonably save this month?&rdquo; • &ldquo;Where are my winter jackets stored?&rdquo;
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+              <Link
+                href="/chat"
+                style={{
+                  padding: '12px 22px',
+                  borderRadius: 8,
+                  backgroundColor: '#18100B',
+                  color: '#FBF7ED',
+                  fontSize: 13.5,
+                  fontWeight: 700,
+                  textDecoration: 'none',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 8,
+                }}
+              >
+                <Bot size={15} />
+                <span>Open Orbit AI Assistant</span>
+              </Link>
+              <Link
+                href="/graph"
+                style={{
+                  padding: '12px 20px',
+                  borderRadius: 8,
+                  border: '1px solid rgba(110, 82, 52, 0.3)',
+                  color: '#18100B',
+                  fontSize: 13.5,
+                  fontWeight: 600,
+                  textDecoration: 'none',
+                }}
+              >
+                Inspect Memory Graph
+              </Link>
+            </div>
+          </div>
+
+          <div
+            style={{
+              borderRadius: 14,
+              overflow: 'hidden',
+              border: '1px solid rgba(110, 82, 52, 0.25)',
+              boxShadow: '0 22px 50px rgba(14, 9, 5, 0.2)',
+              backgroundColor: '#18100B',
+            }}
+          >
+            <img
+              src="/screenshots/chat.png"
+              alt="Orbit AI Assistant interface screenshot"
+              style={{ width: '100%', height: 'auto', display: 'block' }}
+            />
+          </div>
+        </motion.div>
+      </section>
+
+      {/* 8. PRIVACY AND TRUST */}
+      <section
+        id="privacy"
+        style={{
+          backgroundColor: '#18100B',
+          color: '#FBF7ED',
+          padding: '84px 24px',
+          borderBottom: '1px solid rgba(196, 160, 104, 0.16)',
+        }}
+      >
+        <motion.div {...revealProps} style={{ maxWidth: 1200, margin: '0 auto' }}>
+          <div style={{ maxWidth: 720, marginBottom: 38 }}>
+            <div
+              style={{
+                fontFamily: 'var(--font-mono)',
+                fontSize: 11.5,
+                letterSpacing: '0.16em',
+                color: '#9DBFA9',
+                textTransform: 'uppercase',
+                marginBottom: 10,
+              }}
+            >
+              PRIVACY & HONESTY BY DESIGN
+            </div>
+            <h2
+              style={{
+                fontFamily: 'var(--font-display)',
+                fontSize: 'clamp(32px, 4.2vw, 46px)',
+                fontWeight: 600,
+                lineHeight: 1.12,
+                margin: 0,
+              }}
+            >
+              Private storage, clear ownership, and transparent simulations.
+            </h2>
+          </div>
+
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
+              gap: 20,
+            }}
+          >
+            {[
+              {
+                icon: Lock,
+                title: 'Per-User Private Storage',
+                desc: 'Uploaded documents and photos live in private user-scoped storage paths with ownership verification on every fetch and streaming download.',
+              },
+              {
+                icon: ShieldCheck,
+                title: 'Zero Permanent Public URLs',
+                desc: 'Original document downloads stream directly through authenticated endpoints with strict attachment headers and no exposed storage keys.',
+              },
+              {
+                icon: Layers,
+                title: 'Clearly Labelled Simulations',
+                desc: 'Household Twin and Energy Analytics clearly distinguish logged utility bills from simulated what-if appliance schedules—never pretending to be live IoT.',
+              },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.title}
+                  style={{
+                    backgroundColor: '#241912',
+                    border: '1px solid rgba(157, 191, 169, 0.24)',
+                    borderRadius: 14,
+                    padding: 26,
+                  }}
+                >
+                  <Icon size={20} style={{ color: '#9DBFA9', marginBottom: 14 }} />
+                  <h3
+                    style={{
+                      fontFamily: 'var(--font-display)',
+                      fontSize: 22,
+                      fontWeight: 600,
+                      margin: '0 0 10px',
+                    }}
+                  >
+                    {item.title}
+                  </h3>
+                  <p
+                    style={{
+                      fontSize: 14,
+                      lineHeight: 1.68,
+                      color: '#D8CBB2',
+                      margin: 0,
+                    }}
+                  >
+                    {item.desc}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </motion.div>
+      </section>
+
+      {/* 9. FINAL CINEMATIC CTA */}
+      <section
+        id="cta"
+        style={{
+          backgroundColor: '#F5EFE2',
+          color: '#18100B',
+          padding: '88px 24px',
+        }}
+      >
+        <motion.div
+          {...revealProps}
+          style={{
+            maxWidth: 980,
+            margin: '0 auto',
+            backgroundColor: '#18100B',
+            color: '#FBF7ED',
+            borderRadius: 20,
+            border: '1px solid rgba(196, 160, 104, 0.4)',
+            padding: '54px 32px',
+            textAlign: 'center',
+            boxShadow: '0 26px 64px rgba(14, 9, 5, 0.25)',
+          }}
+        >
+          <div
+            style={{
+              fontFamily: 'var(--font-mono)',
+              fontSize: 11,
+              letterSpacing: '0.18em',
+              color: '#C4A068',
+              textTransform: 'uppercase',
+              marginBottom: 14,
+            }}
+          >
+            BEGIN YOUR PERSONAL ARCHIVE
+          </div>
+          <h2
+            style={{
+              fontFamily: 'var(--font-display)',
+              fontSize: 'clamp(34px, 4.8vw, 54px)',
+              fontWeight: 600,
+              lineHeight: 1.08,
+              margin: '0 0 16px',
+            }}
+          >
+            Your life has many moving parts.
+            <br />
+            <span style={{ color: '#C4A068', fontStyle: 'italic' }}>
+              Give them one intelligent home.
+            </span>
+          </h2>
+          <p
+            style={{
+              fontFamily: 'var(--font-prose)',
+              fontSize: 16.5,
+              lineHeight: 1.7,
+              color: '#D8CBB2',
+              maxWidth: 620,
+              margin: '0 auto 30px',
+            }}
+          >
+            Step into your Command Center, upload your first document or Memory
+            Book chapter, and explore how every part of household life connects.
+          </p>
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              justifyContent: 'center',
+              gap: 12,
+            }}
+          >
+            <Link
+              href={primaryCtaHref}
+              style={{
+                padding: '13px 26px',
+                borderRadius: 10,
+                backgroundColor: '#C4A068',
+                color: '#18100B',
+                fontSize: 14.5,
+                fontWeight: 700,
+                textDecoration: 'none',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 8,
+              }}
+            >
+              <span>{primaryCtaLabel}</span>
+              <ArrowRight size={15} />
+            </Link>
+            <Link
+              href="/about"
+              style={{
+                padding: '13px 22px',
+                borderRadius: 10,
+                border: '1px solid rgba(196, 160, 104, 0.36)',
+                color: '#FBF7ED',
+                fontSize: 14.5,
+                fontWeight: 600,
+                textDecoration: 'none',
+              }}
+            >
+              About LifeSphere
+            </Link>
+          </div>
+        </motion.div>
+      </section>
+
+      {/* 10. FOOTER */}
+      <footer
+        style={{
+          backgroundColor: '#0C0705',
+          color: '#D8CBB2',
+          padding: '56px 24px 40px',
+          borderTop: '1px solid rgba(196, 160, 104, 0.2)',
+        }}
+      >
+        <div
+          style={{
+            maxWidth: 1280,
+            margin: '0 auto',
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
+            gap: 28,
+            marginBottom: 36,
+          }}
+        >
+          <div>
+            <div
+              style={{
+                fontFamily: 'var(--font-display)',
+                fontSize: 22,
+                fontWeight: 700,
+                color: '#FBF7ED',
+                marginBottom: 8,
+              }}
+            >
+              LifeSphere
+            </div>
+            <p style={{ fontSize: 13, lineHeight: 1.6, color: '#B5A38C', margin: 0 }}>
+              Your Personal Life Operating System.
+            </p>
+          </div>
+
+          {[
+            {
+              heading: 'Home & Orbit AI',
+              links: [
+                { label: 'Command Center', href: '/dashboard' },
+                { label: 'Orbit AI Assistant', href: '/chat' },
+                { label: 'About LifeSphere', href: '/about' },
+                { label: 'Sign In', href: '/login' },
+              ],
+            },
+            {
+              heading: 'My Library & Life',
+              links: [
+                { label: 'Documents Vault', href: '/documents' },
+                { label: 'Photos Vault', href: '/photos' },
+                { label: 'Memory Graph', href: '/graph' },
+                { label: 'Memory Book', href: '/journal' },
+                { label: 'LifeStream', href: '/timeline' },
+                { label: 'Reminders', href: '/upcoming' },
+              ],
+            },
+            {
+              heading: 'Money & Energy',
+              links: [
+                { label: 'Safe-to-Save', href: '/safe-to-save' },
+                { label: 'Subscriptions', href: '/subscriptions' },
+                { label: 'Household Twin', href: '/twin' },
+                { label: 'Energy Analytics', href: '/analytics' },
+              ],
+            },
+            {
+              heading: 'People & Spaces',
+              links: [
+                { label: 'Circles', href: '/circles' },
+                { label: 'Connect', href: '/connect' },
+                { label: 'Space Intelligence', href: '/space' },
+                { label: 'ReHome', href: '/rehome' },
+              ],
+            },
+          ].map((col) => (
+            <div key={col.heading}>
+              <div
+                style={{
+                  fontFamily: 'var(--font-mono)',
+                  fontSize: 10.5,
+                  letterSpacing: '0.14em',
+                  color: '#C4A068',
+                  textTransform: 'uppercase',
+                  marginBottom: 10,
+                }}
+              >
+                {col.heading}
+              </div>
+              <ul
+                style={{
+                  listStyle: 'none',
+                  padding: 0,
+                  margin: 0,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 7,
+                }}
+              >
+                {col.links.map((lnk) => (
+                  <li key={lnk.href}>
+                    <Link
+                      href={lnk.href}
+                      style={{
+                        fontSize: 13,
+                        color: '#D8CBB2',
+                        textDecoration: 'none',
+                      }}
+                    >
+                      {lnk.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+
+        <div
+          style={{
+            maxWidth: 1280,
+            margin: '0 auto',
+            paddingTop: 20,
+            borderTop: '1px solid rgba(196, 160, 104, 0.14)',
+            display: 'flex',
+            flexWrap: 'wrap',
+            justifyContent: 'space-between',
+            gap: 12,
+            fontSize: 12,
+            color: '#8B7963',
+          }}
+        >
+          <span>© 2026 LifeSphere Personal Archive.</span>
+          <span>Walnut • Ivory • Antique Gold • Forest Green</span>
+        </div>
+      </footer>
     </div>
   );
 }
